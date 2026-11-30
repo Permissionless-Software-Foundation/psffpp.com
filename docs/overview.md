@@ -14,13 +14,20 @@ This PSFFPP system is built on top of the [Cash Stack](https://cashstack.info). 
 
 ## Payment
 
-The native curency of the PSFFPP is the [PSF token](https://slp-token.fullstack.cash/?tokenid=38e97c5d7d3585a2cbf3f9580c82ca33985f9cb0845d4dcce220cb709f9538b0). PSF tokens can be purchased at [PSFoundation.cash](https://psfoundation.cash).
+The native currency of the PSFFPP is Bitcoin Cash (BCH). Pins are paid in satoshis; there is no token to buy and no token burn.
 
-In order to use the User Interface at [explorer.psffpp.com](https://explorer.psffpp.com), you will need to load the wallet with a few cents of BCH and PSF tokens. $1 USD worth of BCH and PSF tokens is enough for pinning several megabytes worth of data.
+In order to use the User Interface at [explorer.psffpp.com](https://explorer.psffpp.com), you will need to load the wallet with a few cents of BCH. That is enough for pinning several megabytes worth of data.
 
-The protocol requires the burning of PSF tokens, to prove payment, in order to pin files across the network. The amount of PSF tokens required to be burned is proportional to the size of the files being uploaded, with a target of $0.01 per megabyte. During that process, a couple cents of BCH is required to pay transaction fees for interacting with the blockchain.
+Each pin service publishes its price at `GET /ipfs/payment-address`, which returns the BCH payout address and the rate in satoshis per megabyte (`satsPerMb`). To pin a file, the client:
 
-Files over 100MB in size will be rejected by the network. Files of any size less than 100MB can be uploaded, but the minimum payment is for 1MB. For example, if a file of 100KB is uploaded, the payment required is still for the equivalent of 1MB.
+1. Reads `{ address, satsPerMb }` from the pin service.
+2. Quotes the cost: `max(ceil(fileSizeBytes / 1e6 * satsPerMb), ceil(0.1 * satsPerMb), 546)`. The second term is the 100 KB minimum charge; the third is the BCH dust floor, so a quote is never below 546 satoshis.
+3. Sends that many satoshis to `address` in an ordinary BCH transaction.
+4. Publishes a Pin Claim whose second field is the payment transaction id (`paymentTxid`).
+
+The Pin Claim format is unchanged from PS010; only the payment it points at has changed. The pin service validates that the payment paid the current payout address and at least the quoted amount.
+
+Files over 100MB in size will be rejected by the network. Files of any size less than 100MB can be uploaded, but the minimum payment is for 100KB. For example, if a file of 20KB is uploaded, the payment required is still for the equivalent of 100KB.
 
 ## User Interface
 
@@ -35,17 +42,21 @@ There is a growing list of user interfaces:
 
 ## File Pinning Service
 
-The software that does the file pinning is composed of two pieces of software. This software is run on many redundant servers distributed around the world. They form a mesh network, modeled after the Bitcoin network. Every node on the network independently verifies the proof-of-burn (**PoB**) of PSF tokens and pins a copy of the file if it successfully validates the PoB.
+The software that does the file pinning is composed of two pieces of software. This software is run on many redundant servers distributed around the world. They form a mesh network, modeled after the Bitcoin network. Every node on the network independently verifies the BCH payment referenced by a Pin Claim, and pins a copy of the file if the payment is valid.
 
 - [psf-slp-indexer (pin-ipfs branch)](https://github.com/Permissionless-Software-Foundation/psf-slp-indexer/tree/pin-ipfs) is a blockchain indexer that tracks [SLP tokens](https://github.com/simpleledger/slp-specifications/blob/master/slp-token-type-1.md). The [pin-ipfs branch](https://github.com/Permissionless-Software-Foundation/psf-slp-indexer/tree/pin-ipfs) includes additional logic for tracking [Pin Claims](https://github.com/Permissionless-Software-Foundation/specifications/blob/master/ps008-claims.md) used to pin files with the PSFFPP. This indexer requires a direct connection to a full node. When a new Pin Claim is detected, it sends the information to the ipfs-file-pin-service via a web hook.
 
 - [ipfs-file-pin-service](https://github.com/Permissionless-Software-Foundation/ipfs-file-pin-service) is activated by the psf-slp-indexer via webhook, when a new Pin Claim is detected. The software completes these steps for each Pin Claim:
   - It validates the Pin Claim.
   - It downloads the file over IPFS.
-  - It validates the PoB burned enough PSF tokens, proportional to the size of the file.
+  - It validates that the referenced payment paid at least the required satoshis to the service's payout address, proportional to the size of the file.
   - It then pins the file to its local IPFS node.
 
 Both pieces of software are written in node.js JavaScript, and are based on this [ipfs-service-provider boilerplate](https://github.com/Permissionless-Software-Foundation/ipfs-service-provider). Anyone can run these pieces of software on their own computer, in order to get direct access to the collection of files stored on the network.
+
+:::note Legacy (read-only)
+PS010 v1 required each node to verify a proof-of-burn (**PoB**) of PSF tokens. That path is retired: current pin services do not accept token-burn claims. The PoB description is kept only as history.
+:::
 
 ## More Information
 
