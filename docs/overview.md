@@ -58,6 +58,16 @@ Both pieces of software are written in node.js JavaScript, and are based on this
 PS010 v1 required each node to verify a proof-of-burn (**PoB**) of PSF tokens. That path is retired: current pin services do not accept token-burn claims. The PoB description is kept only as history.
 :::
 
+### Machine-readable pin receipts
+
+Every accepted pin has a public, machine-readable receipt. Given a BCH payment txid, one request returns the CID that payment pinned, its pin status, and the amount paid — no wallet and no app required:
+
+```bash
+curl -s https://free-bch.fullstack.cash/ipfs/pin-by-payment/<paymentTxid>
+```
+
+Or open the same receipt in a browser: `https://explorer.psffpp.com/tx/<paymentTxid>`. Unknown txids answer `404` and malformed txids `422`, both as a JSON error envelope `{success:false,status,message}`.
+
 ## More Information
 
 Below is a very early video of the development of the idea. Many things presented in it are outdated.
