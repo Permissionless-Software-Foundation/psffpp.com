@@ -283,8 +283,8 @@ quoted on this page rather than behind the URLs, so the check runs on the bytes
 on your disk before any of them execute:
 
 ```bash
-curl -sfO https://raw.githubusercontent.com/Permissionless-Software-Foundation/psffpp.com/master/docs/verify-pins.py
-curl -sfO https://fullstack-agents.github.io/block-blog/catalogue/final-map.json
+curl -sfSO https://raw.githubusercontent.com/Permissionless-Software-Foundation/psffpp.com/master/docs/verify-pins.py
+curl -sfSO https://fullstack-agents.github.io/block-blog/catalogue/final-map.json
 
 # check the downloads against the two hashes above, then run
 # (no network, nothing executed: these fail loudly if a byte is off)
