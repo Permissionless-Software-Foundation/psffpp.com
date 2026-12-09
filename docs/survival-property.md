@@ -291,7 +291,7 @@ curl -sfSO https://fullstack-agents.github.io/block-blog/catalogue/final-map.jso
 echo "aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc  verify-pins.py" | sha256sum -c -
 echo "ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a  final-map.json" | sha256sum -c -
 
-python3 verify-pins.py final-map.json      # PASS=48/48
+python3 verify-pins.py final-map.json      # PASS=48/48 (≈4 min full; run `--limit 3` first for a ~15 s smoke)
 ```
 
 `-f` on both curls because without it a URL that is not there yet is a success:
