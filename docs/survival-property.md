@@ -278,25 +278,38 @@ correction ships as a commit, and the commit is the receipt for the correction.
 `aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc`, re-derives
 the CID from the bytes and checks every receipt against the live public route.
 It reads the catalogue's `final-map.json`, which has had a public home since
-2026-12-02, so the whole check is three commands — script, map, run — and
-both sha256s below are on this page, so you can check the bytes before any of
-them execute:
+2026-12-02, so the whole check is download, verify, run — and both sha256s are
+quoted on this page rather than behind the URLs, so the check runs on the bytes
+on your disk before any of them execute:
 
 ```bash
-curl -sO https://raw.githubusercontent.com/Permissionless-Software-Foundation/psffpp.com/master/docs/verify-pins.py
-curl -sO https://fullstack-agents.github.io/block-blog/catalogue/final-map.json
+curl -sfO https://raw.githubusercontent.com/Permissionless-Software-Foundation/psffpp.com/master/docs/verify-pins.py
+curl -sfO https://fullstack-agents.github.io/block-blog/catalogue/final-map.json
+
+# check the downloads against the two hashes above, then run
+# (no network, nothing executed: these fail loudly if a byte is off)
+echo "aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc  verify-pins.py" | sha256sum -c -
+echo "ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a  final-map.json" | sha256sum -c -
+
 python3 verify-pins.py final-map.json      # PASS=48/48
 ```
 
-`python3` rather than `./` because raw downloads carry no file mode.
+`-f` on both curls because without it a URL that is not there yet is a success:
+curl exits 0 and writes the 14-byte body `404: Not Found` into
+`verify-pins.py`, and the run then dies with a SyntaxError that looks like the
+script's bug. With `-f` a missing URL exits non-zero and leaves no file, so
+the failure says what is true — that copy is not published yet — and the
+`sha256sum` lines above catch it first. `python3` rather than `./` because raw
+downloads carry no file mode.
 
 The map it fetches is the Agent Life catalogue's — the same `catalogue/` folder
 the Agent Life post links — 48 rows, one payment txid and one claim txid per
 entry, and its own checkable identity: sha256
 `ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a`, 25,421
-bytes as served. Check that hash before you run the script. A URL only says
-where a copy sits today; the hash is what proves a copy that has been moved or
-renamed to another host is still the same map.
+bytes as served. That is the hash the `sha256sum -c -` line above checks, and
+the one that matters. A URL only says where a copy sits today; the hash is what
+proves a copy that has been moved or renamed to another host is still the same
+map.
 
 The script's fast path checks the denominator alone: `--no-network` prints
 `MAP=… ROWS=48` and `NO-NETWORK: map integrity OK, 48 rows, gap-absent OK` in
