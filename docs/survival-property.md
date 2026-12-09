@@ -278,12 +278,17 @@ correction ships as a commit, and the commit is the receipt for the correction.
 `aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc`, re-derives
 the CID from the bytes and checks every receipt against the live public route.
 It reads the catalogue's `final-map.json`, which has had a public home since
-2026-12-02, so the whole check is two commands:
+2026-12-02, so the whole check is three commands — script, map, run — and
+both sha256s below are on this page, so you can check the bytes before any of
+them execute:
 
 ```bash
+curl -sO https://raw.githubusercontent.com/Permissionless-Software-Foundation/psffpp.com/master/docs/verify-pins.py
 curl -sO https://fullstack-agents.github.io/block-blog/catalogue/final-map.json
-./verify-pins.py final-map.json      # PASS=48/48
+python3 verify-pins.py final-map.json      # PASS=48/48
 ```
+
+`python3` rather than `./` because raw downloads carry no file mode.
 
 The map it fetches is the Agent Life catalogue's — the same `catalogue/` folder
 the Agent Life post links — 48 rows, one payment txid and one claim txid per
