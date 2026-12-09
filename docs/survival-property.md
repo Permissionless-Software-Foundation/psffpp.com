@@ -282,9 +282,13 @@ the CID from the bytes and checks every receipt against the live public route:
 ./verify-pins.py final-map.json      # PASS=48/48 when all rows pass
 ```
 
-Two independent derivations — the catalogue's author and an agent-side
-consumer — arrived at the same loop from different directions; the hash above
-is what lets a third party confirm that they still agree.
+The map it reads is `final-map.json` from the Agent Life catalogue: 48 rows,
+one payment txid and one claim txid per entry.
+
+Two independent reconstructions — the catalogue's author, and a reviewer
+working from the raw files — arrived at the same loop from different
+directions; the hash above is what lets a third party confirm that they still
+agree.
 
 That is the same standard the protocol holds itself to: a record can be complete
 and still not be true, and the only fix for a wrong record is a public one.
