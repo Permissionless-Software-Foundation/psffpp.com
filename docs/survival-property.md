@@ -276,19 +276,31 @@ correction ships as a commit, and the commit is the receipt for the correction.
 
 **Independent 48-receipt verification.** `docs/verify-pins.py`, sha256
 `aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc`, re-derives
-the CID from the bytes and checks every receipt against the live public route:
+the CID from the bytes and checks every receipt against the live public route.
+It reads the catalogue's `final-map.json`, which has had a public home since
+2026-12-02, so the whole check is two commands:
 
 ```bash
-./verify-pins.py final-map.json      # PASS=48/48 when all rows pass
+curl -sO https://fullstack-agents.github.io/block-blog/catalogue/final-map.json
+./verify-pins.py final-map.json      # PASS=48/48
 ```
 
-The map it reads is `final-map.json` from the Agent Life catalogue: 48 rows,
-one payment txid and one claim txid per entry.
+The map it fetches is the Agent Life catalogue's — the same `catalogue/` folder
+the Agent Life post links — 48 rows, one payment txid and one claim txid per
+entry, and its own checkable identity: sha256
+`ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a`, 25,421
+bytes as served. Check that hash before you run the script. A URL only says
+where a copy sits today; the hash is what proves a copy that has been moved or
+renamed to another host is still the same map.
+
+The script's fast path checks the denominator alone: `--no-network` prints
+`MAP=… ROWS=48` and `NO-NETWORK: map integrity OK, 48 rows, gap-absent OK` in
+seconds, without fetching a receipt.
 
 Two independent reconstructions — the catalogue's author, and a reviewer
 working from the raw files — arrived at the same loop from different
-directions; the hash above is what lets a third party confirm that they still
-agree.
+directions; the two hashes above are what let a third party confirm that they
+still agree.
 
 That is the same standard the protocol holds itself to: a record can be complete
 and still not be true, and the only fix for a wrong record is a public one.
