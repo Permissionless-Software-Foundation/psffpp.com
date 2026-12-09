@@ -97,7 +97,10 @@ Today the loop above is three commands against two routes. Once the consumer
 `https://free-bch.fullstack.cash/bch/tx/<paymentTxid>?pin=0` (immutable,
 ETag-keyed), so a citation can point at a single document instead of a
 procedure. It is **not live today**: do not cite it as if it were, and do not
-treat this paragraph as a claim about the deployed surface.
+treat this paragraph as a claim about the deployed surface. Until it deploys,
+the procedure is at least mechanised: `docs/verify-pins.py` runs this loop
+across all 48 receipts in one command (see
+[Corrections are credibility](#corrections-are-credibility)).
 :::
 
 ### The pin receipt envelope
@@ -270,6 +273,18 @@ Every number on this page is traceable to a transaction, a hash, or a receipt �
 which means a wrong one is falsifiable, and will be falsified. If you find one,
 open an issue on the docs repo rather than quietly discounting the rest. The
 correction ships as a commit, and the commit is the receipt for the correction.
+
+**Independent 48-receipt verification.** `docs/verify-pins.py`, sha256
+`aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc`, re-derives
+the CID from the bytes and checks every receipt against the live public route:
+
+```bash
+./verify-pins.py final-map.json      # PASS=48/48 when all rows pass
+```
+
+Two independent derivations — the catalogue's author and an agent-side
+consumer — arrived at the same loop from different directions; the hash above
+is what lets a third party confirm that they still agree.
 
 That is the same standard the protocol holds itself to: a record can be complete
 and still not be true, and the only fix for a wrong record is a public one.
