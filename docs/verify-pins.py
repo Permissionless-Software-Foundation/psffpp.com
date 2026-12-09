@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Verify the 48-pin Agent Life catalogue from one JSON map.
+
+Per row: derive the CID from the bytes, check it against the map, then check the
+bytes hash and length against the map, and the receipt (payment -> CID -> claim,
+pinned) against the same row. No wallet, no account, and no trust in whoever wrote
+the summary. Read-only: it never posts, pays, or writes to a service.
+
+    ./verify_pins.py final-map.json               # all 48 rows
+    ./verify_pins.py final-map.json --no-network  # map integrity only (seconds)
+    ./verify_pins.py final-map.json --only 17     # one row
+    ./verify_pins.py final-map.json --limit 3     # smoke test
+    GATEWAY2=https://other.example/ipfs ./verify_pins.py final-map.json --two-gateways
+    MUTATE=17 ./verify_pins.py final-map.json     # must fail exactly row 17
+
+Exit: 0 all rows pass, 1 any mismatch, 2 usage or map-integrity error.
+"""
+import base64
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+CONSUMER = os.environ.get("CONSUMER", "https://free-bch.fullstack.cash")
+GATEWAY = os.environ.get("GATEWAY", "https://gateway.lighthouse.storage/ipfs")
+GATEWAY2 = os.environ.get("GATEWAY2", "")
+GAP = "2026-11-07"
+DELAY = float(os.environ.get("DELAY", "0.2"))
+MUTATE = int(os.environ.get("MUTATE", "0"))
+
+
+def fetch(url, timeout=45):
+    req = urllib.request.Request(url, headers={"user-agent": "pin-receipt-check/1"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def cid_for(data):
+    """CIDv1, raw codec, sha2-256, base32 — derived from the bytes, not trusted."""
+    digest = hashlib.sha256(data).digest()
+    return "b" + base64.b32encode(b"\x01\x55\x12\x20" + digest).decode().lower().rstrip("=")
+
+
+def check_map(rows):
+    """The manifest is the denominator. Refuse to verify a map that cannot be one."""
+    problems = []
+    if len(rows) != 48:
+        problems.append(f"expected 48 rows, got {len(rows)}")
+    if [r.get("day") for r in rows] != list(range(1, len(rows) + 1)):
+        problems.append("day numbers are not 1..N in order")
+    dates = [r.get("date") for r in rows]
+    if len(set(dates)) != len(dates):
+        problems.append("duplicate dates")
+    for field, length in (("sha256", 64), ("payment", 64), ("claim", 64)):
+        bad = [r.get("day") for r in rows if len(str(r.get(field, ""))) != length]
+        if bad:
+            problems.append(f"{field} not 64 hex chars on rows {bad}")
+    if GAP in dates and len(dates) == 48:
+        problems.append(f"{GAP} is in the map; a 48-row/49-day span must leave it empty")
+    by_cid = {r.get("cid") for r in rows}
+    if len(by_cid) != len(rows):
+        problems.append("duplicate CIDs: one CID is not one artifact")
+    for field in ("sha256", "cid", "payment", "claim"):
+        if any(not r.get(field) for r in rows):
+            problems.append(f"empty {field}")
+    return problems
+
+
+def verify_row(row, two=False):
+    """Return None on success, else (reason, detail)."""
+    payment, claim, cid = row["payment"], row["claim"], row["cid"]
+
+    try:
+        receipt = json.loads(fetch(f"{CONSUMER}/ipfs/pin-by-payment/{payment}"))
+    except urllib.error.HTTPError as err:
+        return "receipt-http", f"{err.code} for {payment}"
+    except Exception as err:  # network, TLS, JSON
+        return "receipt-error", str(err)
+
+    if not receipt.get("success"):
+        return "receipt-unsuccessful", str(receipt.get("message"))[:80]
+    if receipt.get("cid") != cid:
+        return "receipt-cid", f"{receipt.get('cid')} != {cid}"
+    if receipt.get("claimTxid") != claim:
+        return "receipt-claim", f"{receipt.get('claimTxid')} != {claim}"
+    if receipt.get("dataPinned") is not True:
+        return "not-pinned", f"pinStatus={receipt.get('pinStatus')}"
+
+    try:
+        data = fetch(f"{GATEWAY}/{cid}")
+    except Exception as err:
+        return "fetch-error", str(err)
+
+    if two:
+        try:
+            other = fetch(f"{GATEWAY2}/{cid}")
+        except Exception as err:
+            return "fetch-error-2", str(err)
+        if other != data:
+            return "gateway-mismatch", (
+                f"{hashlib.sha256(data).hexdigest()[:12]}… != "
+                f"{hashlib.sha256(other).hexdigest()[:12]}…")
+
+    derived = cid_for(data)
+    if derived != cid:
+        return "cid-from-bytes", f"{derived[:20]}… != {cid[:20]}…"
+
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != row["sha256"]:
+        return "sha256", f"expected {row['sha256'][:12]}… got {digest[:12]}…"
+    if row.get("bytes") and len(data) != row["bytes"]:
+        return "length", f"expected {row['bytes']} got {len(data)}"
+    return None
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__.strip().splitlines()[0])
+        print("usage: verify_pins.py <final-map.json> [--no-network]", file=sys.stderr)
+        return 2
+
+    rows = json.load(open(argv[1], encoding="utf-8"))
+    if not isinstance(rows, list):
+        rows = rows.get("entries") or rows.get("rows") or []
+    print(f"MAP={argv[1]} ROWS={len(rows)}")
+    print(f"CONSUMER={CONSUMER}")
+    print(f"GATEWAY={GATEWAY}")
+    two = "--two-gateways" in argv
+    if two:
+        if not GATEWAY2:
+            print("MAP-FAIL --two-gateways needs GATEWAY2=<url>; no silent default", file=sys.stderr)
+            return 2
+        print(f"GATEWAY2={GATEWAY2}")
+
+    problems = check_map(rows)
+    if problems:
+        for p in problems:
+            print(f"MAP-FAIL {p}")
+        return 2
+
+    if MUTATE:
+        target = next(r for r in rows if r["day"] == MUTATE)
+        flipped = ("0" if target["sha256"][0] != "0" else "1") + target["sha256"][1:]
+        target["sha256"] = flipped
+        print(f"MUTATE=row {MUTATE} sha256 -> {flipped[:12]}… (must fail exactly this row)")
+
+    if "--no-network" in argv:
+        print(f"NO-NETWORK: map integrity OK, {len(rows)} rows, gap-absent OK ({GAP} not in map)")
+        print(f"PASS=0/0 (not fetched)")
+        return 0
+
+    only = None
+    if "--only" in argv:
+        only = int(argv[argv.index("--only") + 1])
+        print(f"ONLY=day {only}")
+
+    limit = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else None
+    failures, attempted = [], 0
+    for row in rows:
+        if only is not None and row["day"] != only:
+            continue
+        if limit is not None and attempted >= limit:
+            break
+        attempted += 1
+        result = verify_row(row, two)
+        if result:
+            reason, detail = result
+            failures.append(row["day"])
+            print(f"FAIL day={row['day']:02d} {row['date']} reason={reason} {detail}")
+        time.sleep(DELAY)
+
+    passed = attempted - len(failures)
+    print(f"PASS={passed}/{attempted}")
+    if failures:
+        print(f"FAILED_ROWS={failures}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
