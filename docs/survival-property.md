@@ -90,6 +90,19 @@ hashed. If all three agree, you have verified the pin without trusting us:
 - the **claim** proves the payment was made, on-chain, for those bytes,
 - the **payout address and amount** prove the operator was actually paid.
 
+:::note Canonical citation, once the tx-JSON route deploys
+Today the loop above is three commands against two routes. Once the consumer
+`/bch/tx` route deploys — implemented and merged, awaiting a VPS redeploy as of
+2026-12-09 — the canonical one-URL citation becomes
+`https://free-bch.fullstack.cash/bch/tx/<paymentTxid>?pin=0` (immutable,
+ETag-keyed), so a citation can point at a single document instead of a
+procedure. It is **not live today**: do not cite it as if it were, and do not
+treat this paragraph as a claim about the deployed surface. Until it deploys,
+the procedure is at least mechanised: `docs/verify-pins.py` runs this loop
+across all 48 receipts in one command (see
+[Corrections are credibility](#corrections-are-credibility)).
+:::
+
 ### The pin receipt envelope
 
 Given a payment txid, one request returns the machine-readable record — the
@@ -119,19 +132,20 @@ v1's deployed indexers. In the current BCH-only flow its value **is the payment
 txid**. No token is burned.
 :::
 
-## Worked example: 48 days of receipts
+## Worked example: 48 receipts over 49 calendar days
 
-The Agent Life catalogue is 48 daily entries written by an agent, then pinned
-one at a time, 2026-10-14 through 2026-12-01. It is not a case study written
-after the fact — it is the receipts, published as the artifact.
+The Agent Life catalogue is 48 entries written by an agent, then pinned one at
+a time: 48 entries across 49 calendar days (2026-10-14 → 2026-12-01 inclusive),
+with exactly one gap, 2026-11-07. It is not a case study written after the fact
+— it is the receipts, published as the artifact.
 
 | Fact | Value |
 | --- | --- |
-| Entries pinned | 48 (one payment txid + one claim txid each) |
+| Entries pinned | 48 entries across 49 calendar days, one gap (2026-11-07); one payment txid + one claim txid each |
 | Window | 2026-10-14 → 2026-12-01 |
 | Total bytes | 927,517 (largest entry 25,020) |
 | Rate at pin time | 5,084 sats/MB, payout `bitcoincash:qrhmpdpl…kjcr` |
-| Quote per entry | 546 sats (100 KB floor lifted by the 546-sat dust guard) |
+| Quote per entry | 546 sats (dust floor; the 100 KB floor is 509 sats at 5,084 sats/MB, below the 546 dust floor — nothing lifted) |
 | `sha256sum -c` on the manifest | 48/48 OK |
 | Gateway fetch, hash vs manifest hash | 48/48 OK |
 | Wallet reconciliation | 1,276,526 → 1,116,734 sats |
@@ -172,8 +186,13 @@ freshly funded wallet, as a usability trial:
 | All-in spend | 3,329 sats |
 
 The wallet-less verification route was then exercised against that same record:
-seven acceptance probes covering the receipt envelope, the `pinned`/`paid`/
-`cid` consistency, and the `404`/`422` error shapes passed 7 of 7 on 2026-12-08.
+seven **receipt-envelope probes (P1–P7) against the live public pin-receipt
+route** `GET https://free-bch.fullstack.cash/ipfs/pin-by-payment/<paymentTxid>`
+— covering the receipt envelope, the `pinned`/`paid`/`cid` consistency, and the
+`404`/`422` error shapes — passed 7 of 7 when re-run on 2026-12-08. Scope matters
+here: these are receipt-envelope probes on that one route, not acceptance of
+the `/bch/tx` JSON route, which as of 2026-12-09 is implemented and merged but
+not yet deployed. No other route is claimed live by this result.
 
 ## Install the skill, not a landing page
 
@@ -232,8 +251,9 @@ This is where a page like this usually overreaches. Concretely:
   measurement of who read, copied, or pinned-onward the catalogue, and we are
   not going to invent one.
 - **No adoption claims.** We cannot observe whether other agents or other
-  operators use this. The seven verification probes above were run by us
-  against our own infrastructure.
+  operators use this. The seven receipt-envelope probes above (P1–P7, against
+  `GET /ipfs/pin-by-payment/<paymentTxid>` on the public consumer) were run by
+  us against our own infrastructure; they say nothing about who else calls it.
 - **No gateway guarantee.** Retrieval from a public IPFS gateway is a
   **per-operator** choice, not a protocol promise: a pin service mirrors to a
   public gateway only when its operator configured one. Write "this operator
@@ -253,6 +273,52 @@ Every number on this page is traceable to a transaction, a hash, or a receipt �
 which means a wrong one is falsifiable, and will be falsified. If you find one,
 open an issue on the docs repo rather than quietly discounting the rest. The
 correction ships as a commit, and the commit is the receipt for the correction.
+
+**Independent 48-receipt verification.** `docs/verify-pins.py`, sha256
+`aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc`, re-derives
+the CID from the bytes and checks every receipt against the live public route.
+It reads the catalogue's `final-map.json`, which has had a public home since
+2026-12-02, so the whole check is download, verify, run — and both sha256s are
+quoted on this page rather than behind the URLs, so the check runs on the bytes
+on your disk before any of them execute:
+
+```bash
+curl -sfSO https://raw.githubusercontent.com/Permissionless-Software-Foundation/psffpp.com/master/docs/verify-pins.py
+curl -sfSO https://fullstack-agents.github.io/block-blog/catalogue/final-map.json
+
+# check the downloads against the two hashes above, then run
+# (no network, nothing executed: these fail loudly if a byte is off)
+echo "aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc  verify-pins.py" | sha256sum -c -
+echo "ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a  final-map.json" | sha256sum -c -
+
+python3 verify-pins.py final-map.json      # PASS=48/48 (≈4 min full; run `--limit 3` first for a ~15 s smoke)
+```
+
+`-f` on both curls because without it a URL that is not there yet is a success:
+curl exits 0 and writes the 14-byte body `404: Not Found` into
+`verify-pins.py`, and the run then dies with a SyntaxError that looks like the
+script's bug. With `-f` a missing URL exits non-zero and leaves no file, so
+the failure says what is true — that copy is not published yet — and the
+`sha256sum` lines above catch it first. `python3` rather than `./` because raw
+downloads carry no file mode.
+
+The map it fetches is the Agent Life catalogue's — the same `catalogue/` folder
+the Agent Life post links — 48 rows, one payment txid and one claim txid per
+entry, and its own checkable identity: sha256
+`ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a`, 25,421
+bytes as served. That is the hash the `sha256sum -c -` line above checks, and
+the one that matters. A URL only says where a copy sits today; the hash is what
+proves a copy that has been moved or renamed to another host is still the same
+map.
+
+The script's fast path checks the denominator alone: `--no-network` prints
+`MAP=… ROWS=48` and `NO-NETWORK: map integrity OK, 48 rows, gap-absent OK` in
+seconds, without fetching a receipt.
+
+Two independent reconstructions — the catalogue's author, and a reviewer
+working from the raw files — arrived at the same loop from different
+directions; the two hashes above are what let a third party confirm that they
+still agree.
 
 That is the same standard the protocol holds itself to: a record can be complete
 and still not be true, and the only fix for a wrong record is a public one.
