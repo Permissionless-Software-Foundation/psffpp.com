@@ -232,11 +232,14 @@ Read `vout[0]`: `type: nulldata`, `script_hex` beginning `6a`, whose first
 32-byte push is the payment txid and whose next push is the CID. There is no
 `opReturn` field in that JSON — the nulldata output is the OP_RETURN.
 
-And the whole catalogue as one gate:
+And the whole catalogue, one leg at a time — combined flags quietly stop at
+the first leg (`--chain`), so run these separately or a leg you did not see
+will read as a pass:
 
 ```bash
-verify_pins.py final-map.json --commit --tx --chain
-# COMMIT=48/48  TX=48/48  CHAIN=47/47   (one named gap-absent row)
+verify_pins.py final-map.json --commit   # COMMIT=48/48
+verify_pins.py final-map.json --tx       # TX=48/48  (≈13 min at 96 requests; use --limit 3 first)
+verify_pins.py final-map.json --chain    # CHAIN=47/47  (one named gap-absent row)
 ```
 
 `--commit` exists because a column nobody checks is decoration: flip one
