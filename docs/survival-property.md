@@ -275,7 +275,7 @@ open an issue on the docs repo rather than quietly discounting the rest. The
 correction ships as a commit, and the commit is the receipt for the correction.
 
 **Independent 48-receipt verification.** `docs/verify-pins.py`, sha256
-`aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc`, re-derives
+`189b0c09cf642314c27c80a346c2358aa6f64c727878b0ef7f6851c59f01d3be`, re-derives
 the CID from the bytes and checks every receipt against the live public route.
 It reads the catalogue's `final-map.json`, which has had a public home since
 2026-12-02, so the whole check is download, verify, run — and both sha256s are
@@ -288,7 +288,7 @@ curl -sfSO https://fullstack-agents.github.io/block-blog/catalogue/final-map.jso
 
 # check the downloads against the two hashes above, then run
 # (no network, nothing executed: these fail loudly if a byte is off)
-echo "aca0c01eacd2c8a622124d0c733c7a9960cb20596d4c1f439e8d50fcc86cadbc  verify-pins.py" | sha256sum -c -
+echo "189b0c09cf642314c27c80a346c2358aa6f64c727878b0ef7f6851c59f01d3be  verify-pins.py" | sha256sum -c -
 echo "ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a  final-map.json" | sha256sum -c -
 
 python3 verify-pins.py final-map.json      # PASS=48/48 (≈4 min full; run `--limit 3` first for a ~15 s smoke)
@@ -314,6 +314,16 @@ map.
 The script's fast path checks the denominator alone: `--no-network` prints
 `MAP=… ROWS=48` and `NO-NETWORK: map integrity OK, 48 rows, gap-absent OK` in
 seconds, without fetching a receipt.
+
+Two more modes check the claims themselves. `--tx` resolves every claim txid
+through the consumer's `/bch/tx` route and asserts `pinLookup: "found"`,
+`matchType: "claim"`, the claim/payment/CID guards, and that `?pin=0` is the
+immutable, chain-derived variant — 48/48 on 2026-12-09 (≈13 min for `--tx` at
+96 requests; use `--limit 3` first). `--chain` walks `vin[0]`
+from day 1 and asserts each claim spends the previous one — 47/47 links, so
+*one payment, one claim, in order* is checked rather than assumed. The chain
+proves sequence only: it says nothing about the dates the entries were written,
+and the bytes are still proven by the CID alone.
 
 Two independent reconstructions — the catalogue's author, and a reviewer
 working from the raw files — arrived at the same loop from different

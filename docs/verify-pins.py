@@ -3,13 +3,17 @@
 
 Per row: derive the CID from the bytes, check it against the map, then check the
 bytes hash and length against the map, and the receipt (payment -> CID -> claim,
-pinned) against the same row. No wallet, no account, and no trust in whoever wrote
-the summary. Read-only: it never posts, pays, or writes to a service.
+pinned) against the same row. `--tx` additionally checks the claim transaction
+through the consumer's JSON route, and `--chain` walks vin[0] to prove the claims
+are one serial list. No wallet, no account, and no trust in whoever wrote the
+summary. Read-only: it never posts, pays, or writes to a service.
 
     ./verify_pins.py final-map.json               # all 48 rows
     ./verify_pins.py final-map.json --no-network  # map integrity only (seconds)
     ./verify_pins.py final-map.json --only 17     # one row
     ./verify_pins.py final-map.json --limit 3     # smoke test
+    ./verify_pins.py final-map.json --tx          # claim route resolves every claim txid
+    ./verify_pins.py final-map.json --chain       # 47 links: each claim spends the previous
     GATEWAY2=https://other.example/ipfs ./verify_pins.py final-map.json --two-gateways
     MUTATE=17 ./verify_pins.py final-map.json     # must fail exactly row 17
 
@@ -33,9 +37,13 @@ MUTATE = int(os.environ.get("MUTATE", "0"))
 
 
 def fetch(url, timeout=45):
+    return fetch_with_headers(url, timeout)[0]
+
+
+def fetch_with_headers(url, timeout=45):
     req = urllib.request.Request(url, headers={"user-agent": "pin-receipt-check/1"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+        return r.read(), {k.lower(): v for k, v in r.headers.items()}
 
 
 def cid_for(data):
@@ -67,6 +75,73 @@ def check_map(rows):
         if any(not r.get(field) for r in rows):
             problems.append(f"empty {field}")
     return problems
+
+
+def check_chain(rows, txbase):
+    """Walk vin[0] from day 1: each claim must spend the previous claim."""
+    failures = []
+    for prev, cur in zip(rows, rows[1:]):
+        try:
+            doc = json.loads(fetch(f"{txbase}/{cur['claim']}?pin=0"))
+        except Exception as err:
+            failures.append((cur["day"], f"fetch-error {err}"))
+            continue
+        vin0 = (doc.get("vin") or [{}])[0].get("txid")
+        if vin0 != prev["claim"]:
+            failures.append((cur["day"], f"vin0 {str(vin0)[:12]}… != prev claim {prev['claim'][:12]}…"))
+        time.sleep(DELAY)
+    hops = len(rows) - 1
+    passed = hops - len(failures)
+    print(f"CHAIN={passed}/{hops} hops")
+    for day, why in failures:
+        print(f"CHAIN-FAIL day={day:02d} {why}")
+    return 1 if failures else 0
+
+
+def check_tx(rows, txbase, limit=None):
+    """Claim-tx leg: the route must resolve a claim txid to its pin receipt."""
+    failures, attempted = [], 0
+    for row in rows:
+        if limit is not None and attempted >= limit:
+            break
+        attempted += 1
+        claim, payment = row["claim"], row["payment"]
+        try:
+            doc = json.loads(fetch(f"{txbase}/{claim}"))
+        except Exception as err:
+            failures.append((row["day"], f"fetch-error {err}"))
+            continue
+        pin = doc.get("pin") or {}
+        if doc.get("pinLookup") != "found":
+            failures.append((row["day"], f"pinLookup={doc.get('pinLookup')}"))
+        elif pin.get("matchType") != "claim":
+            failures.append((row["day"], f"matchType={pin.get('matchType')}"))
+        elif pin.get("claimTxid") != claim:
+            failures.append((row["day"], f"claimTxid={str(pin.get('claimTxid'))[:12]}…"))
+        elif pin.get("paymentTxid") != payment:
+            failures.append((row["day"], f"paymentTxid={str(pin.get('paymentTxid'))[:12]}…"))
+        elif pin.get("cid") != row["cid"]:
+            failures.append((row["day"], f"cid={str(pin.get('cid'))[:20]}…"))
+
+        try:
+            body0, hdrs = fetch_with_headers(f"{txbase}/{claim}?pin=0")
+            doc0 = json.loads(body0)
+        except Exception as err:
+            failures.append((row["day"], f"pin0-fetch-error {err}"))
+            continue
+        if "pinLookup" in doc0:
+            failures.append((row["day"], "pin=0 leaked pinLookup"))
+        elif hdrs.get("etag") != f'"{claim}"':
+            failures.append((row["day"], f"etag={hdrs.get('etag')}"))
+        elif "immutable" not in (hdrs.get("cache-control") or ""):
+            failures.append((row["day"], f"cache-control={hdrs.get('cache-control')}"))
+        time.sleep(DELAY)
+
+    passed = attempted - len(failures)
+    print(f"TX={passed}/{attempted}")
+    for day, why in failures:
+        print(f"TX-FAIL day={day:02d} {why}")
+    return 1 if failures else 0
 
 
 def verify_row(row, two=False):
@@ -156,6 +231,15 @@ def main(argv):
     if "--only" in argv:
         only = int(argv[argv.index("--only") + 1])
         print(f"ONLY=day {only}")
+
+    txbase = os.environ.get("TXROUTE", f"{CONSUMER}/bch/tx")
+    if "--chain" in argv:
+        print(f"TXROUTE={txbase}")
+        return check_chain(rows, txbase)
+    if "--tx" in argv:
+        print(f"TXROUTE={txbase}")
+        lim = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else None
+        return check_tx(rows, txbase, lim)
 
     limit = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else None
     failures, attempted = [], 0
