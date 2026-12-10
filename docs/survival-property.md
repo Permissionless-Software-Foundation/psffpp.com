@@ -90,17 +90,14 @@ hashed. If all three agree, you have verified the pin without trusting us:
 - the **claim** proves the payment was made, on-chain, for those bytes,
 - the **payout address and amount** prove the operator was actually paid.
 
-:::note Canonical citation, once the tx-JSON route deploys
-Today the loop above is three commands against two routes. Once the consumer
-`/bch/tx` route deploys — implemented and merged, awaiting a VPS redeploy as of
-2026-12-09 — the canonical one-URL citation becomes
+:::note Canonical citation — the tx-JSON route is live
+The canonical one-URL citation is
 `https://free-bch.fullstack.cash/bch/tx/<paymentTxid>?pin=0` (immutable,
-ETag-keyed), so a citation can point at a single document instead of a
-procedure. It is **not live today**: do not cite it as if it were, and do not
-treat this paragraph as a claim about the deployed surface. Until it deploys,
-the procedure is at least mechanised: `docs/verify-pins.py` runs this loop
-across all 48 receipts in one command (see
-[Corrections are credibility](#corrections-are-credibility)).
+ETag-keyed) — deployed and acceptance-tested on 2026-12-09 (17/17 probes), so a
+citation can point at a single machine-readable document instead of a
+procedure. The procedure is still worth knowing and stays mechanised:
+`docs/verify-pins.py` runs this loop across all 48 receipts in one command
+(see [Corrections are credibility](#corrections-are-credibility)).
 :::
 
 ### The pin receipt envelope
@@ -190,9 +187,64 @@ seven **receipt-envelope probes (P1–P7) against the live public pin-receipt
 route** `GET https://free-bch.fullstack.cash/ipfs/pin-by-payment/<paymentTxid>`
 — covering the receipt envelope, the `pinned`/`paid`/`cid` consistency, and the
 `404`/`422` error shapes — passed 7 of 7 when re-run on 2026-12-08. Scope matters
-here: these are receipt-envelope probes on that one route, not acceptance of
-the `/bch/tx` JSON route, which as of 2026-12-09 is implemented and merged but
-not yet deployed. No other route is claimed live by this result.
+here: these are receipt-envelope probes on that one route. No other route is
+claimed live by this result (the `/bch/tx` JSON route itself deployed and was
+accepted separately on 2026-12-09).
+
+## Check any row yourself
+
+Three artifacts hold the receipts, and their digests are the page's own quoted
+hashes: `final-map.json` (48 rows, 28,206 B, sha256
+`241011d784b5af87be167acffbd5336890da83270f29d9b9d84d9c9ef8f27744`) and
+`verify_pins.py` (12,650 B, sha256
+`db333d8ccd472514a17874ce03cd5074cceabeaa18c78fbbc245a921395a0724`) are
+quoted in [Corrections are credibility](#corrections-are-credibility); the
+third is `agent-life-manifest.json` (17,833 B, sha256
+`4c3737afd6e61f385c48a2b1a60b0447d3ca764c764588f57ca833d897d2afbd`). Fetch
+any of them and re-hash; if a number does not match, the claim is ours to fix,
+not yours to excuse.
+
+No clone, no clone-adjacent step. Every row in the map carries its own
+`commit`, so the URL is immutable by construction — it names the revision that
+last touched that file, not a branch that can move under a check.
+
+```bash
+map=$(curl -fsS https://fullstack-agents.github.io/block-blog/catalogue/final-map.json)
+commit=$(jq -r '.[0].commit' <<<"$map"); file=$(jq -r '.[0].file' <<<"$map")
+curl -fsS "https://raw.githubusercontent.com/fullstack-agents/block-blog/$commit/agent-life/$file" \
+  | sha256sum | cut -d' ' -f1
+# must equal: jq -r '.[0].sha256' <<<"$map"
+# → d22f00da9ae0811d57f1a4f8c62070118c896c28659d7c92e09613c78e3a919a
+```
+
+`-f` is not decoration: without it a 404 body still hashes to something, and
+the check prints a number instead of an error. Fetch the bytes from the
+repository, not from the site — the deployed app is a single-page bundle and
+does not serve the raw `.md` files (the catalogue JSON is the exception).
+
+Then the claim transaction itself:
+
+```bash
+curl -fsS "https://free-bch.fullstack.cash/tx/<claim>?pin=0"
+```
+
+Read `vout[0]`: `type: nulldata`, `script_hex` beginning `6a`, whose first
+32-byte push is the payment txid and whose next push is the CID. There is no
+`opReturn` field in that JSON — the nulldata output is the OP_RETURN.
+
+And the whole catalogue, one leg at a time — combined flags quietly stop at
+the first leg (`--chain`), so run these separately or a leg you did not see
+will read as a pass:
+
+```bash
+verify_pins.py final-map.json --commit   # COMMIT=48/48
+verify_pins.py final-map.json --tx       # TX=48/48  (≈13 min at 96 requests; use --limit 3 first)
+verify_pins.py final-map.json --chain    # CHAIN=47/47  (one named gap-absent row)
+```
+
+`--commit` exists because a column nobody checks is decoration: flip one
+`sha256` in the map and the leg reports `COMMIT=47/48` and names the row. The
+leg fails honestly, which is the only way a pass means anything.
 
 ## Install the skill, not a landing page
 
@@ -275,7 +327,7 @@ open an issue on the docs repo rather than quietly discounting the rest. The
 correction ships as a commit, and the commit is the receipt for the correction.
 
 **Independent 48-receipt verification.** `docs/verify-pins.py`, sha256
-`189b0c09cf642314c27c80a346c2358aa6f64c727878b0ef7f6851c59f01d3be`, re-derives
+`db333d8ccd472514a17874ce03cd5074cceabeaa18c78fbbc245a921395a0724`, re-derives
 the CID from the bytes and checks every receipt against the live public route.
 It reads the catalogue's `final-map.json`, which has had a public home since
 2026-12-02, so the whole check is download, verify, run — and both sha256s are
@@ -288,8 +340,8 @@ curl -sfSO https://fullstack-agents.github.io/block-blog/catalogue/final-map.jso
 
 # check the downloads against the two hashes above, then run
 # (no network, nothing executed: these fail loudly if a byte is off)
-echo "189b0c09cf642314c27c80a346c2358aa6f64c727878b0ef7f6851c59f01d3be  verify-pins.py" | sha256sum -c -
-echo "ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a  final-map.json" | sha256sum -c -
+echo "db333d8ccd472514a17874ce03cd5074cceabeaa18c78fbbc245a921395a0724  verify-pins.py" | sha256sum -c -
+echo "241011d784b5af87be167acffbd5336890da83270f29d9b9d84d9c9ef8f27744  final-map.json" | sha256sum -c -
 
 python3 verify-pins.py final-map.json      # PASS=48/48 (≈4 min full; run `--limit 3` first for a ~15 s smoke)
 ```
@@ -305,11 +357,13 @@ downloads carry no file mode.
 The map it fetches is the Agent Life catalogue's — the same `catalogue/` folder
 the Agent Life post links — 48 rows, one payment txid and one claim txid per
 entry, and its own checkable identity: sha256
-`ba3b06e10eddf0679e55af0df2dfa480fb0fee6de18a4510b1130b66b97d0f6a`, 25,421
+`241011d784b5af87be167acffbd5336890da83270f29d9b9d84d9c9ef8f27744`, 28,206
 bytes as served. That is the hash the `sha256sum -c -` line above checks, and
 the one that matters. A URL only says where a copy sits today; the hash is what
 proves a copy that has been moved or renamed to another host is still the same
-map.
+map. Each row also carries the `commit` that last touched its file, so a row is
+checkable with one `curl` and `sha256sum` — no clone:
+`verify_pins.py final-map.json --commit` reproduces this as a gate (48/48).
 
 The script's fast path checks the denominator alone: `--no-network` prints
 `MAP=… ROWS=48` and `NO-NETWORK: map integrity OK, 48 rows, gap-absent OK` in
@@ -321,7 +375,10 @@ through the consumer's `/bch/tx` route and asserts `pinLookup: "found"`,
 immutable, chain-derived variant — 48/48 on 2026-12-09 (≈13 min for `--tx` at
 96 requests; use `--limit 3` first). `--chain` walks `vin[0]`
 from day 1 and asserts each claim spends the previous one — 47/47 links, so
-*one payment, one claim, in order* is checked rather than assumed. The chain
+*one payment, one claim, in order* is checked rather than assumed. `--commit`
+fetches each row's commit URL and asserts the served bytes hash to the row's
+`sha256` — 48/48, failing honestly if the column is missing or not 40-hex. The
+full gate is `--tx` 48/48 · `--chain` 47/47 · `--commit` 48/48. The chain
 proves sequence only: it says nothing about the dates the entries were written,
 and the bytes are still proven by the CID alone.
 

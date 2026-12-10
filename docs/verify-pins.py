@@ -14,6 +14,7 @@ summary. Read-only: it never posts, pays, or writes to a service.
     ./verify_pins.py final-map.json --limit 3     # smoke test
     ./verify_pins.py final-map.json --tx          # claim route resolves every claim txid
     ./verify_pins.py final-map.json --chain       # 47 links: each claim spends the previous
+    ./verify_pins.py final-map.json --commit      # one-curl leg: commit URL -> bytes -> sha256
     GATEWAY2=https://other.example/ipfs ./verify_pins.py final-map.json --two-gateways
     MUTATE=17 ./verify_pins.py final-map.json     # must fail exactly row 17
 
@@ -23,6 +24,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -74,6 +76,17 @@ def check_map(rows):
     for field in ("sha256", "cid", "payment", "claim"):
         if any(not r.get(field) for r in rows):
             problems.append(f"empty {field}")
+    # The commit column exists so one curl + sha256sum checks a row without a
+    # clone. A field that is not validated is decoration, so: if any row carries
+    # it, every row must, and it must look like a git object name.
+    if any("commit" in r for r in rows):
+        missing = [r.get("day") for r in rows if not r.get("commit")]
+        if missing:
+            problems.append(f"commit column is partial; missing on rows {missing}")
+        bad = [r.get("day") for r in rows
+               if r.get("commit") and not re.fullmatch(r"[0-9a-f]{40}", str(r["commit"]))]
+        if bad:
+            problems.append(f"commit is not a 40-hex object name on rows {bad}")
     return problems
 
 
@@ -141,6 +154,36 @@ def check_tx(rows, txbase, limit=None):
     print(f"TX={passed}/{attempted}")
     for day, why in failures:
         print(f"TX-FAIL day={day:02d} {why}")
+    return 1 if failures else 0
+
+
+def check_commit(rows):
+    """The one-curl leg: commit URL -> bytes -> sha256 column. No clone needed."""
+    repo = os.environ.get("RAW_REPO",
+                          "https://raw.githubusercontent.com/fullstack-agents/block-blog")
+    failures, attempted = [], 0
+    for row in rows:
+        commit = row.get("commit")
+        if not commit:
+            failures.append((row["day"], "no commit column"))
+            continue
+        attempted += 1
+        url = f"{repo}/{commit}/agent-life/{row['file']}"
+        try:
+            data = fetch(url)
+        except Exception as err:  # network, 404, TLS
+            failures.append((row["day"], f"fetch {type(err).__name__}: {str(err)[:60]}"))
+            continue
+        digest = hashlib.sha256(data).hexdigest()
+        if digest != row["sha256"]:
+            failures.append((row["day"], f"sha256 {digest[:12]}… != {row['sha256'][:12]}…"))
+        elif row.get("bytes") and len(data) != row["bytes"]:
+            failures.append((row["day"], f"length {len(data)} != {row['bytes']}"))
+        time.sleep(DELAY)
+    passed = attempted - len(failures)
+    print(f"COMMIT={passed}/{attempted}")
+    for day, why in failures:
+        print(f"COMMIT-FAIL day={day:02d} {why}")
     return 1 if failures else 0
 
 
@@ -236,6 +279,8 @@ def main(argv):
     if "--chain" in argv:
         print(f"TXROUTE={txbase}")
         return check_chain(rows, txbase)
+    if "--commit" in argv:
+        return check_commit(rows)
     if "--tx" in argv:
         print(f"TXROUTE={txbase}")
         lim = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else None
