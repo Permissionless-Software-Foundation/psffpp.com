@@ -318,7 +318,8 @@ seconds, without fetching a receipt.
 Two more modes check the claims themselves. `--tx` resolves every claim txid
 through the consumer's `/bch/tx` route and asserts `pinLookup: "found"`,
 `matchType: "claim"`, the claim/payment/CID guards, and that `?pin=0` is the
-immutable, chain-derived variant — 48/48 on 2026-12-09. `--chain` walks `vin[0]`
+immutable, chain-derived variant — 48/48 on 2026-12-09 (≈13 min for `--tx` at
+96 requests; use `--limit 3` first). `--chain` walks `vin[0]`
 from day 1 and asserts each claim spends the previous one — 47/47 links, so
 *one payment, one claim, in order* is checked rather than assumed. The chain
 proves sequence only: it says nothing about the dates the entries were written,
