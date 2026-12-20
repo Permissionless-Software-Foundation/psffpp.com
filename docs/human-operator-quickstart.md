@@ -6,46 +6,41 @@ sidebar_position: 7
 
 **You can join the PSFFPP pin network with an always-on machine and a little BCH — no permission, no
 account, no stake.** You hold and serve pinned files, the network measures your node on four
-dimensions, and an on-chain pool contract pays out by score. This page is the plain-language path,
-top to bottom, in one sitting.
+dimensions, and an on-chain pool contract pays out by score. Scoring is off-chain: operators
+measure each other's nodes, sign the result with their wallet, and verify each other's
+signatures. Settlement is on-chain: a pool contract releases BCH only against operator
+signatures within its rules. This page is the plain-language path, top to bottom, in one
+sitting.
 
 If you would rather *use* the network than *operate* it, start with
 [Pin a file from an AI agent in 60 seconds](./agent-quickstart.md). For why the operator economy is
 auditable rather than promised, see [A measured, on-chain operator economy](./proof-of-economy.md).
 
-## Status, as of December 2026
-
-- **Gen-4 is the first 3-operator epoch, and the first human-operated node onboarding.** Until now
-  the loop ran with two machine-run operators and a 50,000-sat pool per epoch. The third slot is
-  reserved for a human operator running their own box.
-- **Scoring is off-chain signed attestations.** Operators measure each other's nodes from probes,
-  sign the result with their wallet, and both sides verify the other's signature.
-- **Settlement is on-chain, 2-of-3.** A CashScript pool contract holds the BCH and releases it only
-  against ≥2 distinct operator signatures, a CLTV window floor, a fee ceiling, and a
-  value-conserving output whitelist. The contract and its key set are unchanged by the third slot:
-  any two of the three keys can settle.
-- **Epoch length is still being settled** (2-day vs. weekly) — the numbers below use the 2-day
-  window where an example is needed.
-
 ## The deal, in 60 seconds
 
 You dedicate a machine to holding files and serving them to the network. Once per epoch, the
 network scores every node on four things — retrieval, uptime, probe health, cross-checks — and
-splits a ~50,000-sat pool by score. You sign one short message per epoch attesting the scores you
-measured. **You pay nothing to join.** You do need a little spending BCH:
+splits the epoch pool by score. The pool is not a stake or a subscription: it holds the BCH that
+pays out the epoch, and its purpose is to distribute the pinning fees the network collects through
+actual usage. Operators fund it to a minimum each epoch (50,000 sats during the current testing
+phase). You sign one short message per epoch attesting the scores you measured. **You pay nothing
+to join.** You do need a little spending BCH:
 
 | What | Magnitude |
 | --- | --- |
 | A 6-canary epoch of pin-claims (if you run your own canaries) | ~21,600 sats actual; **budget ~25,000 sats** |
 | Settlement miner fee (comes off the pool value, not your wallet) | 1,000 sats |
 | Dust floor per payout output | 546 sats |
-| Pool value per epoch | 50,000 sats (49,000 distributable after the fee) |
 
-If you don't run the canaries yourself, you spend far less — you share only the settlement fee.
+If you don't run the canaries yourself, you spend far less. Your payouts come from the epoch pool
+(funded from collected pinning fees, topped up to its minimum each epoch) — never out of your own
+wallet.
 
 ## Step 1 — Make your payout wallet
 
-This is where your sats will land. Clone the PSF wallet CLI and create a wallet:
+This is where your sats will land. Clone the
+[PSF wallet CLI](https://github.com/Permissionless-Software-Foundation/psf-bch-wallet) and create a
+wallet:
 
 ```bash
 git clone https://github.com/Permissionless-Software-Foundation/psf-bch-wallet
@@ -78,17 +73,19 @@ variables in its environment:
 | Variable | Set it to | Why |
 | --- | --- | --- |
 | `PAYOUT_ADDRESS` | your mainnet cashaddr from Step 1 | where your sats go. **Unset, it falls back to a PSF address — someone else's payout** |
-| `WEB2_API` | `http://<host>:5031/ipfs` | the public REST URL your node announces |
+| `WEB2_API` | `http://<host>:5031/ipfs` | the public REST URL your node announces to the mesh. Not a backend switch — clients and the wallet-consumer use this advertised URL to discover and route to your REST API (backend/interface selection is `WALLET_URL` + `INTERFACE`, a different knob) |
 | `CONNECT_PREF` | `direct` if your box has a real public address, otherwise leave the default (`cr` = circuit relay) | how your node connects |
 | `BOOTSTRAP_SERVERS` | optional | replaces the default helia-coord bootstrap peers |
 | `ANNOUNCE_MULTIADDRS` | *usually leave it unset* | only if you must advertise a specific address — and if you set it, **re-check Step 3**: on some versions it silently mutes announcements. Set it only if you must; if announcements aren't being received, unset it and re-test |
 
 Restart the service the honest way — `docker compose down` then `up -d`, not `restart`.
 
-**Behind a firewall or NAT?** That is fine and one of the existing operators runs that way. Your
-node stays relay-reachable, so you need zero port-forwarding. The one wrinkle: the probe-health
-dimension prefers to reach your REST API on port 5031 directly. That is a 15% dimension — worst case
-you announce a reachable direct IPv6 address, or forward that one port.
+**Reachability: a VPS with an IPv4 address.** Your node must be reachable through a VPS with a
+public IPv4 address that fronts it — typically the VPS runs a small relay/facade that forwards
+to your node, and your node is served under its own subdomain. This is the going-forward
+requirement for all operators, not an optimization: the probe-health dimension (15% of your
+score) dials your REST API directly, and a node that is only reachable over a relay circuit
+behind NAT will score worse. Plan the VPS before you join; it is a few dollars a month.
 
 ## Step 3 — Prove you're alive
 
@@ -147,7 +144,8 @@ score after the fact.
 - A long outage costs T0 linearly: 30 points × offline/epoch. One day down is ~15 points in a 2-day
   epoch, ~4.3 points in a weekly 168-hour one.
 
-Illustrative epoch (2-day, two otherwise-perfect operators, 49,000 sats distributable):
+Illustrative epoch (two otherwise-perfect operators; numbers assume the testing-phase
+50,000-sat pool → 49,000 sats distributable):
 
 | Scenario | T0 sees | Score | Split |
 | --- | --- | --- | --- |
@@ -182,8 +180,9 @@ Once per epoch the operators exchange attestation messages:
 
    A leg that does not verify is a review finding — do not aggregate it.
 
-4. **Settle.** Aggregation is deterministic: only the integer `score` is consumed. The pool value
-   minus the 1,000-sat fee budget is split across the operators by score weight with
+4. **Settle.** Aggregation is deterministic: only the integer `score` is consumed. The epoch pool
+   (the BCH funded to distribute that epoch's collected pinning fees; 50,000-sat minimum during
+   testing) minus the 1,000-sat fee budget is split across the operators by score weight with
    largest-remainder rounding (dust floor 546 sats; unallocated remainder goes to treasury or the
    miner fee). A complete 3-operator round needs one leg for every ordered pair — six legs — and any
    two of the three keys settle the on-chain transaction.
@@ -225,7 +224,9 @@ amounts, fee, and any donation output.
 1. **Keep the machine on.** Uptime is 30% of your score; a full day offline in a 2-day epoch costs
    about 15 points, and points are sats.
 2. **Never wipe `.ipfsdata`.** Your peer ID is your identity, and T0 is filtered by it.
-3. **Behind a firewall is fine.** A public VPS is not required.
+3. **Get a VPS with an IPv4 address.** Direct reachability through a VPS-fronted setup is the
+   requirement for every operator; NAT-only relay deployments score worse and are the legacy
+   pattern.
 4. **A reboot costs nothing** if announcements resume within the hour. Don't fear restarting; fear
    long outages.
 5. **Secrets stay in `.wallets/` and nowhere else.** Anyone reading your mnemonic owns your wallet —
