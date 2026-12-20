@@ -58,10 +58,11 @@ Every step of the loop leaves an artifact anyone can audit — no accounts, no A
 
 ## What we will not claim
 
-- **The loop is young.** Pin payments don't yet flow straight into the pool or straight to the
-  operator who executed the pin, and the pool is still topped up by hand rather than
-  automatically from fees. Closing that loop end to end is the next milestone — we will not
-  imply it is done before it is.
+- **The loop is young.** Pin payments don't yet flow straight into the pool — fees settle
+  to the serving gateway first, and the pool is topped up by hand rather than automatically
+  from the fees the network collects. In the long term, all pin fees flow into the pool and
+  operators are paid from the pool, by score. Closing that loop end to end is the next
+  milestone — we will not imply it is done before it is.
 - **Scores come from small samples.** A handful of probes per epoch is an honest starting
   point. We publish the sample sizes alongside every score so the basis travels with it.
 - **A pin is not a guarantee of perpetual availability.** Mirrors and gateways are best
