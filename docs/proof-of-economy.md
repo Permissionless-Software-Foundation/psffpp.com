@@ -99,6 +99,8 @@ in a receipts file, or on-chain.
 **As an operator:** run an `ipfs-file-pin-service` node. Approved operators get scored on the
 four components above, sign attestations, and receive pool payouts on the weekly cadence.
 Payouts are split deterministically by score, and the settlement transaction is on-chain.
+New to it? [Join the pin network as a human operator](./human-operator-quickstart.md) walks the
+whole path — wallet, mesh, scoring, attestation, payout — in one sitting.
 
 **As a user:** verify any pin claim yourself. The payment txid in the claim's `OP_RETURN` links
 to a public BCH transaction, e.g. `https://bch.loping.net/tx/<payment-txid>`. Check the status
