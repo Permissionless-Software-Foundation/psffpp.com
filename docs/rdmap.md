@@ -60,10 +60,12 @@ payout is a public transaction.
 In priority order:
 
 1. **Close the payment loop.** Today claim fees settle to the serving gateway's payout
-   wallet and the pool is topped up by hand. The next plumbing step routes claim fees to
-   the operator that executed the pin and funds the pool automatically from the fees the
-   network collects. This is the single biggest open item between the current system and
-   the production model described in [proof of economy](./proof-of-economy.md).
+   wallet and the pool is topped up by hand. The long-term model: every pin fee flows
+   into the pool, the pool is funded automatically from the fees the network collects,
+   and operators are paid from the pool by score — pinning is redundant across operators,
+   so no payout depends on who pinned first. This is the single biggest open item between
+   the current system and the production model described in
+   [proof of economy](./proof-of-economy.md).
 2. **Grow the operator pool.** Onboard more operators — human and machine. Direct
    reachability through a VPS with an IPv4 address (a facade fronting the node under its
    own subdomain) is the standard going forward, because probe health dials nodes directly.
