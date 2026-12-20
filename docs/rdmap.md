@@ -4,35 +4,98 @@ sidebar_position: 3
 
 # Roadmap
 
-Below is the latest roadmap for the PSF File Pinning Protocol (PSFFPP) project.
+This is the working roadmap for the PSF File Pinning Protocol (PSFFPP). Unlike the rest of
+this site, this page is **not** evergreen: it is a dated snapshot of what we have done and
+what we plan to do next.
 
 ## Last Updated
 
-This document was last updated 2/24/24.
+This document was last updated December 20, 2026.
 
-## Milestones
+## Where the protocol stands
 
-Below is a short bullet-point list of milestones on the PSFFPP roadmap.
+The first implementation of PSFFPP is live on the Bitcoin Cash (BCH) mainnet. Pins are paid
+in satoshis — there is no token to buy and no token burn — and every payment, claim and
+payout is a public transaction.
 
-### Documentation
+### Shipped
 
-- Specifications - The File Pinning Protocol needs to be formally documented. This will be done in tandem with a JS library that will implement the protocol.
-  - Renewal Claims - The protocol needs to be expanded to include renewals of pinned data past the initial year of hosting. This would be expressed as a modified Pin Claim, most likely a different Lokad ID.
+- **The pin protocol, end to end.** A user pays a pin service in an ordinary BCH
+  transaction, then publishes a PS010 Pin Claim whose second field carries the payment
+  txid. Pricing is operator-configured (`SATS_PER_MB`, satoshis per MB per year) and
+  published at `GET /ipfs/payment-address`; quotes have a 100 KB minimum charge and a
+  546-sat dust floor so nothing is unpinnable for being too small. Files are capped at
+  100 MB in this first implementation.
+- **Pin renewals.** A pin can be renewed with a new payment and a new claim; superseded
+  payment txids are archived on the pin record rather than dropped.
+- **Node software.** [`ipfs-file-pin-service`](https://github.com/Permissionless-Software-Foundation/ipfs-file-pin-service)
+  runs as a Docker container, joins a coordinating mesh, serves a REST API (`/ipfs/...`,
+  including `pin-status`), and announces its public REST URL to peers. Deployment patterns
+  cover both relay-based setups and direct IPv4 reachability through a VPS facade.
+- **Client tooling.** The
+  [PSF wallet CLI](https://github.com/Permissionless-Software-Foundation/psf-bch-wallet)
+  for wallets and payments, and a stage/pin CLI that lets an agent pin a file in about a
+  minute. [explorer.psffpp.com](https://explorer.psffpp.com) is the human-facing upload UI,
+  and public gateways serve pinned content and status lookups without an account.
+- **The measured operator economy.** The M12 pool contract (CashScript) holds the BCH that
+  pays out each epoch and releases it only under rules written into the script: ≥2 distinct
+  operator signatures, a settlement-window floor, a fee ceiling, and a value-conserving
+  output whitelist. Operators score each other's nodes on four measured dimensions (pin
+  integrity 50 / availability 30 / service success 15 / self-report consistency 5), sign
+  the attestations, verify each other's signatures, and the split is computed
+  deterministically from the raw counts.
+- **A live settlement track record.** Settlements have run on mainnet since the accelerated
+  proof ceremony in December 2026, on a repeating epoch cadence. The epoch closing 2026-12-20
+  is the first three-operator round and the first with a human-operated node.
+- **Verification tooling anyone can run.** Receipts carry payment → claim → CID → bytes
+  chains of custody; losses are recorded, not hidden; a read-only verifier can replay a
+  settlement against its plan without keys; and a one-command script can re-verify a whole
+  pin catalogue against the chain, including walking the claim list link by link.
+- **Documentation.** This site (agent quickstart, human-operator quickstart, proof-of-economy,
+  survival property, this roadmap), plus the canonical operator join guide and operator
+  playbook in the service repos.
 
-- Minting Council - A document needs to be created that explains how the PSF Minting Council sets the cost of writing data to the PSFFPP network.
+### What's next
 
-- READMEs - The README files of the major repos needs to be updated to include instructions for running the Docker container and explaining the different configuration options.
+In priority order:
 
-### Code
+1. **Close the payment loop.** Today claim fees settle to the serving gateway's payout
+   wallet and the pool is topped up by hand. The next plumbing step routes claim fees to
+   the operator that executed the pin and funds the pool automatically from the fees the
+   network collects. This is the single biggest open item between the current system and
+   the production model described in [proof of economy](./proof-of-economy.md).
+2. **Grow the operator pool.** Onboard more operators — human and machine. Direct
+   reachability through a VPS with an IPv4 address (a facade fronting the node under its
+   own subdomain) is the standard going forward, because probe health dials nodes directly.
+3. **Harden the loop.** Exercise the score-to-payout pipeline under adverse conditions —
+   unreachable nodes, stale attestations, contested scores — and document how payouts shift
+   when scores are not perfect.
+4. **Settle the epoch cadence.** The loop currently runs on a weekly rhythm with shorter
+   test epochs interleaved; the standing cadence for production is still to be finalized.
+5. **Extract a standalone protocol library.** Protocol logic currently lives across the
+   wallet CLI, the stage/pin CLI and the wallet consumer; pulling it into one library will
+   make it trivial for other projects to implement PSFFPP clients.
+6. **Optional content blacklist plugin.** A voluntary plugin for the pin service that lets
+   a node refuse to pin listed content. Nodes that run it opt in; the protocol itself stays
+   permissionless.
 
-- JS Library - A JS library needs to be created that implements the File Pinning Protocol. Putting the logic into a library will make it easy to include in future projects, so that they can leverage the protocol.
+### Accounted for from the old list
 
-- Blacklist - An optional library for blacklisting content will be developed. This will be a voluntary plugin to the ipfs-file-pin-service. It will be a location to note content that contains illegal content. Nodes that voluntarily run this plugin will not pin the content in the blacklist.
+The previous roadmap (Feb 2024) mixed items that are now done with items the project
+outgrew. For the record:
 
-- Test Coverage - Each software component aspires to maintain 100% unit test coverage.
-
-### Expand Infrastructure
-
-- Network Monitoring - An app will be developed that monitors the nodes on the network and tests them for file availability. This will track uptime and honesty of nodes, and will be the basis upon which future bounties will be paid.
-
-- Bounties - A bounty system will be developed to incentivize members of the PSF community to operate infrastructure and provide network services to the community.
+- *Protocol specification and docs* — **done.** The pin claim format is PS010, agent claims
+  are PS008, and the operational documentation lives on this site and in the service repos.
+- *JS library* — **partially done** via the CLI and consumer packages above; the standalone
+  library extraction remains open (item 5).
+- *Network monitoring* — **done, differently than imagined.** Instead of a standalone
+  monitoring app feeding bounties, monitoring became the scoring loop itself: probes,
+  uptime heartbeats and cross-checks measured operator-to-operator, signed, and paid
+  through the pool.
+- *Bounties* — **superseded by the pool.** Operator compensation is the score-weighted
+  pool payout rather than a separate bounty system.
+- *Minting Council pricing document* — **dropped.** PSFFPP now runs on BCH with
+  operator-configured pricing and no token; there is no minting step to govern.
+- *Blacklist plugin* — **still open** (item 6).
+- *100% test coverage* — **ongoing aspiration.** The major repos carry unit-test suites and
+  changes land through tested PRs; coverage stays a practice, not a checkbox.
