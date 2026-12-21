@@ -37,6 +37,8 @@ node file-stage.js pin-quote -f receipt.json
 # 4. Stage the file (free) — prints the CID
 node file-stage.js file-upload -f receipt.json
 # 5. Stage → quote → pay → claim → status, in one command
+#    (the claim submit waits for the claim TX to confirm — up to 30 min by
+#    default; --claim-wait <seconds> shortens or extends it)
 node file-stage.js pin-claim-file -f receipt.json -n agent
 # 6. Verify later, machine-readable
 node file-stage.js pin-status -c <cid> --json
@@ -82,6 +84,7 @@ Pinned content is served by the public pin-service gateway — status
 `https://free-bch.fullstack.cash/ipfs/pin-status/<cid>`, view `/ipfs/view/<cid>`, download
 `/ipfs/download/<cid>`, or from the CLI: `node file-stage.js download-file -c <cid>`.
 
-Each pin is also mirrored at pin time to Lighthouse, giving third-party retrievability:
-`https://gateway.lighthouse.storage/ipfs/<cid>` (HTTP 200 on a live pin). The mirror is a bonus,
-not a promise — check the hash on whichever gateway you use.
+Pins are also **best-effort** mirrored to Lighthouse at pin time — `HTTP 200` when the mirror
+landed, but a mirror can be absent or 402, so treat it as a bonus, never a promise:
+`https://gateway.lighthouse.storage/ipfs/<cid>`. The guarantees are the primary gateway + the
+on-chain claim — check the hash on whichever gateway you use.
