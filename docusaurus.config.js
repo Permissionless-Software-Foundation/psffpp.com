@@ -65,6 +65,10 @@ const config = {
     ({
       // Replace with your project's social card
       image: 'img/psffpp-social-card.jpg',
+      colorMode: {
+        defaultMode: 'light',
+        respectPrefersColorScheme: true,
+      },
       navbar: {
         title: 'PSFFPP',
         logo: {
