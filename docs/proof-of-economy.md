@@ -58,11 +58,13 @@ Every step of the loop leaves an artifact anyone can audit — no accounts, no A
 
 ## What we will not claim
 
-- **The loop is young.** Pin payments don't yet flow straight into the pool — fees settle
-  to the serving gateway first, and the pool is topped up by hand rather than automatically
-  from the fees the network collects. In the long term, all pin fees flow into the pool and
-  operators are paid from the pool, by score. Closing that loop end to end is the next
-  milestone — we will not imply it is done before it is.
+- **The loop is young.** Pool-payment mode is live: pin fees paid to the pool's payment
+  address land directly in the covenant (first real-user payments on-chain 2026-12-20), and
+  one gateway now advertises pool-payment mode end to end. Fees through the consumer gateway
+  still settle to the serving gateway first, and the pool is topped up by hand rather than
+  automatically from the fees the network collects. In the long term, all pin fees flow into
+  the pool and operators are paid from the pool, by score. Closing that loop end to end is
+  the next milestone — we will not imply it is done before it is.
 - **Scores come from small samples.** A handful of probes per epoch is an honest starting
   point. We publish the sample sizes alongside every score so the basis travels with it.
 - **A pin is not a guarantee of perpetual availability.** Mirrors and gateways are best
@@ -71,6 +73,24 @@ Every step of the loop leaves an artifact anyone can audit — no accounts, no A
 
 Trust through transparency, not hype: everything stated here is checkable — payments and
 settlements are on-chain, and every score travels with the raw counts behind it.
+
+## Settlements so far
+
+Every payout transaction is public: outputs, amounts, fee, signatures and locktime are
+checkable by anyone. Each settlement below was broadcast at or after its unlock height,
+paid a 1,000-sat miner fee (contract ceiling: 10,000), and drained its pool to zero.
+
+| Date | Milestone | Settlement txid | Payouts (sats) |
+|---|---|---|---|
+| 2026-12-12 | End-to-end rehearsal of the loop on mainnet before any real epoch | [cedf23bc…3053ae](https://bch.loping.net/tx/cedf23bc5e8061b967711ef47278dcc1c0ba4da100a7d7f6eba7654ccf3053ae) | 24,500 + 24,500 |
+| 2026-12-19 | First settlement of a real epoch on the weekly cadence (Gen-1) | [5fb5b02d…798e17](https://bch.loping.net/tx/5fb5b02d88793caa7fef34e27e1b147eade2b500e9190c4b4a5393d4db798e17) | 24,500 + 24,500 |
+| 2026-12-20 | First settlement scored entirely from measured probes over a full 2-day epoch (Gen-3) | [899e3ae2…f3bc0](https://bch.loping.net/tx/899e3ae28f4e4837daf78555eafdb6fa04c43bb704b107282a0d9a27209f3bc0) | 24,500 + 24,500 |
+| 2026-12-21 | First three-operator epoch — the third operator is a human who joined via the quickstart guide, and this was his first payout (Gen-4) | [ab9f9f79…2814](https://bch.loping.net/tx/ab9f9f793e1891a6c99b7a24884f1a2d7979bb937bc908bf6751fc7ef4772814) | 16,334 + 16,333 + 16,333 |
+
+The 2026-12-21 settlement is the proof the participation guide promises: an operator who
+joined by following [the human-operator quickstart](./human-operator-quickstart.md) was
+measured alongside the existing operators, co-signed the settlement, and received the
+first on-chain payout to a personally-held wallet.
 
 ## How to participate
 
