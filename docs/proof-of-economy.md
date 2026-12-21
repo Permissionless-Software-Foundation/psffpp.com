@@ -58,13 +58,14 @@ Every step of the loop leaves an artifact anyone can audit — no accounts, no A
 
 ## What we will not claim
 
-- **The loop is young.** Pool-payment mode is live: pin fees paid to the pool's payment
-  address land directly in the covenant (first real-user payments on-chain 2026-12-20), and
-  one gateway now advertises pool-payment mode end to end. Fees through the consumer gateway
-  still settle to the serving gateway first, and the pool is topped up by hand rather than
-  automatically from the fees the network collects. In the long term, all pin fees flow into
-  the pool and operators are paid from the pool, by score. Closing that loop end to end is
-  the next milestone — we will not imply it is done before it is.
+- **The loop is young.** Pool-payment mode is live and has now taken genuine real-user fees
+  directly into a covenant pool (Gen-5, 2026-12-20/21 — receipts in **Revenue so far**), and
+  one gateway advertises pool-payment mode end to end. Fees through the consumer gateway still
+  settle to the serving gateway first, and the gather/settle step is still the manual weekly
+  cadence rather than something the fees trigger themselves. In the long term, all pin fees
+  flow into the pool and operators are paid from the pool, by score. Closing that loop end to
+  end — fully automatic fee → pool → settle — is the next milestone; we will not imply it is
+  done before it is.
 - **Scores come from small samples.** A handful of probes per epoch is an honest starting
   point. We publish the sample sizes alongside every score so the basis travels with it.
 - **A pin is not a guarantee of perpetual availability.** Mirrors and gateways are best
@@ -91,6 +92,34 @@ The 2026-12-21 settlement is the proof the participation guide promises: an oper
 joined by following [the human-operator quickstart](./human-operator-quickstart.md) was
 measured alongside the existing operators, co-signed the settlement, and received the
 first on-chain payout to a personally-held wallet.
+
+## Revenue so far
+
+Settlements show money flowing **out** of the pool to operators; this is the other half — money
+flowing **into** the covenant. The Gen-5 pool (`M12Pool32` P2SH32) was funded with 50,000 sats
+directly to the contract, with no middleman address, in
+[f931150c…761ac8](https://bch.loping.net/tx/f931150c7e22f50bff7629d068dc79acb97893101fbde191b9cf713a3b761ac8)
+at height 982,597 on 2026-12-20. On top of that principal, four 600-sat pin fees were paid
+directly into the pool address between 2026-12-20 and 2026-12-21: two test canaries and, for
+the first time, **two genuine real-user fees**.
+
+| Kind | Amount (sats) | Payment txid | Height | Route / note |
+|---|---|---|---|---|
+| Canary | 600 | [3ce8194c…c5b563](https://bch.loping.net/tx/3ce8194cabe93e94508971dba6a15095c4f53c0a1f76f376202b6be3bfc5b563) | 982,603 | chris facade, executed by cb09 (free-bch gateway) — `canary-gen5-01.bin` |
+| **Real user** | 600 | [95c4a7b4…0e9ec8](https://bch.loping.net/tx/95c4a7b4aba63d74a3a640be4fcf13f19462c4f2d0693e68dd3c286ff10e9ec8) | 982,623 | explorer.psffpp.com via free-bch gateway, executed by cb09 — `photo_2026-12-12_08-20-49.jpg`, ~221 KB JPEG |
+| **Real user** | 600 | [5af9cd50…b5b10e](https://bch.loping.net/tx/5af9cd50d3dc5fbfc495567b29c1edbd88814838b0993c0a79ed8c9489b5b10e) | 982,623 | explorer.psffpp.com via free-bch gateway, executed by cb09 — `photo_2026-12-12_08-20-57.jpg`, ~221 KB JPEG |
+| Canary | 600 | [0116506f…5b23a5](https://bch.loping.net/tx/0116506f81ef719aca33fcd8f2a7cfc1bd07c25f78c2f0452b961f44bd5b23a5) | 982,638 | cb01 facade, executed by cb01 — `canary-gen5-cb01.bin` |
+
+Both real-user uploads came from a web wallet on https://explorer.psffpp.com through the
+free-bch gateway, about 8 seconds apart, both executed by the cb09 provider node. Both pins
+verified: pinned / `validClaim: true` / `dataPinned: true`.
+
+Pool total: **52,400 sats** = 50,000 principal + 2,400 fees, of which 1,200 is real-user revenue.
+The accounting was cross-checked by Sam (fulcrum history + claim `OP_RETURN` decoding) on
+2026-12-21 01:3x UTC, and at byte level by devops on 2026-12-20/21.
+
+This pool has not settled yet: its settlement follows the usual cadence, with the window
+opening at height 982,884 (~2026-12-22). Every number above is checkable on-chain.
 
 ## How to participate
 
