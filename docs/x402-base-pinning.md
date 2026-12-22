@@ -35,7 +35,10 @@ The base URL for the public stager is **`https://file-hosting.cashstack.nl`**.
      ```
 4. **Verify later** — look up `claimTxid` on any BCH explorer, or verify the pin from the
    `cid` via the [Pin verification](https://github.com/Permissionless-Software-Foundation/psffpp.com/blob/main/docs/verify-pins.py)
-   tools.
+   tools. `GET https://free-bch.fullstack.cash/ipfs/pin-status/<cid>` returns the pin record
+   (`claimTxid`, `proofOfBurnTxid`, `dataPinned`, `lighthouseStatus`). **A 404 there means the
+   CID has not been claimed yet** — a staged file with no pin is not an error; do not read a 404
+   as an upload failure.
 
 ## Reference client
 
