@@ -18,6 +18,12 @@ The base URL for the public stager is **`https://file-hosting.cashstack.nl`**.
    address, dynamic pricing info and the EIP-712 domain (`USD Coin`, version `2`).
 2. **Stage the file** — `POST https://file-hosting.cashstack.nl/ipfs/upload` (multipart form,
    field `file`) returns the CID.
+
+   > **Staging publishes the file.** The moment the upload returns a CID the bytes are
+   > retrievable — via any IPFS gateway or the pin-service download route
+   > (`GET https://free-bch.fullstack.cash/ipfs/download/<cid>`) — *before* any payment,
+   > claim or settlement. Payment buys pinning, replication and the on-chain claim, not
+   > confidentiality. Do not upload secrets or private documents.
 3. **Claim the pin** — `POST https://file-hosting.cashstack.nl/ipfs/generatePinClaim` with
    `{ "cid": "...", "filename": "..." }`:
    - without payment → **HTTP 402** with a `PAYMENT-REQUIRED` header (base64 JSON): scheme
