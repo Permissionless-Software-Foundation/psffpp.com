@@ -10,7 +10,7 @@ what we plan to do next.
 
 ## Last Updated
 
-This document was last updated December 20, 2026.
+This document was last updated December 24, 2026.
 
 ## Where the protocol stands
 
@@ -23,8 +23,8 @@ payout is a public transaction.
 - **The pin protocol, end to end.** A user pays a pin service in an ordinary BCH
   transaction, then publishes a PS010 Pin Claim whose second field carries the payment
   txid. Pricing is operator-configured (`SATS_PER_MB`, satoshis per MB per year) and
-  published at `GET /ipfs/payment-address`; quotes have a 100 KB minimum charge and a
-  546-sat dust floor so nothing is unpinnable for being too small. Files are capped at
+  published at `GET /ipfs/payment-address`; quotes carry a flat 4,000-sat minimum
+  payment so nothing is unpinnable for being too small. Files are capped at
   100 MB in this first implementation.
 - **Pin renewals.** A pin can be renewed with a new payment and a new claim; superseded
   payment txids are archived on the pin record rather than dropped.

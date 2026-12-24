@@ -10,9 +10,9 @@ money, the score and the payout are all verifiable.
 
 ## The model in four steps
 
-1. **Users pay in BCH.** A pin costs a few hundred satoshis; the rate is published by the
+1. **Users pay in BCH.** A pin costs a few thousand satoshis; the rate is published by the
    pin-service (`GET /ipfs/payment-address` → `{ address, satsPerMb }`). Roughly $0.01 per MB
-   per year, with a 546-sat BCH dust floor so nothing is unpinnable for being too small.
+   per year, with a flat 4,000-sat minimum payment so nothing is unpinnable for being too small.
 2. **Every payment is a transaction.** The user broadcasts a normal BCH payment, then a Pin
    Claim transaction whose `OP_RETURN` carries that payment txid in field 2. There is no token
    burn, no oracle, no USD price feed — one payment, one pin, checkable by anyone.
