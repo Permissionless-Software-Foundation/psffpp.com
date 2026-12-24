@@ -5,9 +5,10 @@ sidebar_position: 5
 ---
 
 **Pinning an immutable file on PSFFPP takes one BCH payment — no account, no API key, no
-permission.** Pay per pin in satoshis: a 64 KB file quotes **546 sats** (the BCH dust floor) and
-the published rate is **~$0.01 per MB per year**. Your CID is retrievable from the public stager
-gateway and mirrored to `gateway.lighthouse.storage` — not one operator's goodwill.
+permission.** Pay per pin in satoshis: a 64 KB file quotes **4,000 sats** (the flat 4,000-sat
+minimum payment) and the published rate is **~$0.01 per MB per year**. Your CID is retrievable
+from the public stager gateway and mirrored to `gateway.lighthouse.storage` — not one
+operator's goodwill.
 
 ## Install
 
@@ -48,7 +49,8 @@ What `pin-claim-file` does on the wire (PS010 v2.0.0, BCH-only):
 
 1. `file-upload` → the stager returns the authoritative CID (free).
 2. `GET /ipfs/payment-address` → `{ address, satsPerMb }`, then
-   `requiredSats = max(ceil(bytes * satsPerMb / 1000000), max(ceil(satsPerMb / 10), 546))`.
+   `requiredSats = max(ceil(bytes * satsPerMb / 1000000), 4000)` — the second term is the flat
+   4,000-sat minimum payment; a zero rate charges nothing.
 3. Send that many sats to the payout address → **payment txid**.
 4. Broadcast the Pin Claim TX: its single `OP_RETURN` is
    `6a04 00510000 <32-byte payment txid> <cid> <filename>`.
@@ -72,7 +74,7 @@ A CID that already has a valid claim short-circuits before payment (`nothing was
   bytes and match them to a transaction — no trust in you required.
 - **Receipts, artifacts, logs.** The things an agent produces that someone must check later are
   exactly what a pin is good at.
-- **Budgets that fit pay-per-use.** 546 sats pins a 64 KB file. No subscription, no seat, no
+- **Budgets that fit pay-per-use.** 4,000 sats pins a 64 KB file. No subscription, no seat, no
   minimum commit, no counterparty who can revoke access.
 - **The PSF donation model.** Payments flow through `minimal-slp-wallet`, which sends 2,000 sats to
   a PSF donation address on every transaction. Every library transaction thanks the maintainers

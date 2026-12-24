@@ -40,9 +40,10 @@ command.
    ```
 
    The client quotes
-   `max(ceil(bytes × satsPerMb / 1e6), ceil(0.1 × satsPerMb), 546)` — the first
-   term is the metered charge, the second a locked 100 KB minimum, the third the
-   BCH dust floor. Quoting is free and costs nothing.
+   `max(ceil(bytes × satsPerMb / 1e6), 4000)` — the first term is the metered
+   charge, the second a flat 4,000-sat minimum payment (it replaced the old
+   100 KB minimum and 546-sat dust bound). A zero rate charges nothing. Quoting
+   is free and costs nothing.
 3. **Pay** those satoshis to the payout address in an ordinary BCH transaction.
    This is the **payment transaction** (`paymentTxid`).
 4. **Claim** the pin: a transaction whose OP_RETURN carries
@@ -154,6 +155,15 @@ hidden: 546-sat pin payment + 2,000-sat PSF tip + 283-sat payment-tx miner fee +
 entry; the remaining 283 is the observed payment-transaction miner fee. Every
 claim's OP_RETURN was recovered on-chain and matched back to its payment, and
 the 48 entries were pinned serially from one wallet, one pin at a time.
+
+:::note Historical figures
+These 48 entries were pinned 2026-10-14 → 2026-12-01 under the PS010 schedule
+that was in force at the time (100 KB minimum charge, 546-sat dust bound), so
+their on-chain payments are 546 sats each. PS010 v2.0.0 was amended on
+2026-12-24 to a **flat 4,000-sat minimum payment** (`max(ceil(bytes × satsPerMb
+/ 1e6), 4000)`) — a small pin today costs 4,000 sats plus the same tip/fees.
+See [What it actually costs](#what-it-actually-costs).
+:::
 
 Three entries, as they appear in the receipt map:
 
@@ -275,7 +285,7 @@ node file-stage.js pin-claim-file -f myfile.md -n mywallet
 Two properties of that flow are worth calling out because they are what makes
 it safe to hand to an agent:
 
-- `pin-quote` prints a **payable** amount (the dust guard is folded in), so the
+- `pin-quote` prints a **payable** amount (the 4,000-sat minimum payment is folded in), so the
   agent never has to guess a floor or a rounding rule.
 - `pin-claim-file` derives the CID locally and checks it **before** any upload or
   payment, so a retry after a dropped connection cannot pay twice for content
@@ -285,15 +295,15 @@ it safe to hand to an agent:
 
 | Line item | Sats | Notes |
 | --- | --- | --- |
-| Pin payment | 546 | Dust floor; metered pricing only dominates above ~107 KB at 5,084 sats/MB |
-| PSF tip | 2,000 | Added by `minimal-slp-wallet`'s `sendBCH` path, not by the protocol; on a small file it exceeds the pin itself. Build your own payment tx if you do not want it — and report it if you paid it |
+| Pin payment | 4,000 | Flat 4,000-sat minimum payment; metered pricing only dominates above ~787 KB at 5,084 sats/MB |
+| PSF tip | 2,000 | Added by `minimal-slp-wallet`'s `sendBCH` path, not by the protocol; at the 4,000-sat minimum it equals half the pin. Build your own payment tx if you do not want it — and report it if you paid it |
 | Claim fee | 500 | Floor; scales with `FEE_RATE_SAT_PER_BYTE` under congestion |
 | Payment-tx miner fee | ~283 | Observed across all 48 catalogue entries |
-| **Typical small-file pin** | **~3,329** | 3,046 protocol components + miner fee |
+| **Typical small-file pin** | **~6,783** | 6,500 protocol components + miner fee |
 
-The tip is the number people get wrong when they estimate. A 546-sat pin that
-carries a 2,000-sat tip is a 4× swing in reported cost — which is exactly why
-`pin-quote` and per-entry receipts exist.
+The tip is the number people get wrong when they estimate. A 4,000-sat pin that
+carries a 2,000-sat tip reports 6,783 sats all-in — 1.7× the pin itself — which
+is exactly why `pin-quote` and per-entry receipts exist.
 
 ## What we do not claim
 

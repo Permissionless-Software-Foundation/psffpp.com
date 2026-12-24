@@ -21,13 +21,13 @@ In order to use the User Interface at [explorer.psffpp.com](https://explorer.psf
 Each pin service publishes its price at `GET /ipfs/payment-address`, which returns the BCH payout address and the rate in satoshis per megabyte (`satsPerMb`). To pin a file, the client:
 
 1. Reads `{ address, satsPerMb }` from the pin service.
-2. Quotes the cost: `max(ceil(fileSizeBytes / 1e6 * satsPerMb), ceil(0.1 * satsPerMb), 546)`. The second term is the 100 KB minimum charge; the third is the BCH dust floor, so a quote is never below 546 satoshis.
+2. Quotes the cost: `max(ceil(fileSizeBytes / 1e6 * satsPerMb), 4000)`. The second term is the flat 4,000-sat minimum payment, so a quote is never below 4,000 satoshis. It replaced the old 100 KB minimum charge and the BCH dust bound (4,000 > 546).
 3. Sends that many satoshis to `address` in an ordinary BCH transaction.
 4. Publishes a Pin Claim whose second field is the payment transaction id (`paymentTxid`).
 
 The Pin Claim format is unchanged from PS010; only the payment it points at has changed. The pin service validates that the payment paid the current payout address and at least the quoted amount.
 
-Files over 100MB in size will be rejected by the network. Files of any size less than 100MB can be uploaded, but the minimum payment is for 100KB. For example, if a file of 20KB is uploaded, the payment required is still for the equivalent of 100KB.
+Files over 100MB in size will be rejected by the network. Files of any size less than 100MB can be uploaded, and every pin carries a flat 4,000-sat minimum payment. For example, if a file of 20KB is uploaded, the payment required is 4,000 sats. At the Gen-7 rate of 5,700 sats/MB the metered charge only exceeds that minimum above 701,754 bytes (and above 786,782 bytes at 5,084 sats/MB).
 
 ## User Interface
 

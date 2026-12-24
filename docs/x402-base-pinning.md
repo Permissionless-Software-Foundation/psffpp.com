@@ -64,7 +64,7 @@ Pricing follows the **PSFFPP council**, which sets `satsPerMb` on-chain per epoc
 the stager computes:
 
 ```
-sats  = max(satsPerMb × ceil(bytes / 1MB), 546)        # 546 = BCH dust floor
+sats  = max(ceil(bytes * satsPerMb / 1e6), 4000)      # flat 4,000-sat minimum payment
 usd   = (sats / 1e8) × BCH/USD × 1.1                   # 1.1 = buffer over spot
 usdc  = max(usd, 0.01)                                 # minimum charge 0.01 USDC
 ```
