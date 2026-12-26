@@ -67,6 +67,18 @@ node file-stage.js pin-claim -c <cid> -p <payment-txid> -t <claim-txid> -f recei
 
 A CID that already has a valid claim short-circuits before payment (`nothing was paid`), so a retry is safe.
 
+## Calling the REST API directly (no CLI)
+
+Building the flow into your own app? The wire contract is the same five calls — quote from the
+pin service, upload + claim on the stager, one BCH payment in between. See
+**[Pin a file over the BCH rail with plain REST calls](/docs/bch-rest-quickstart)** for the exact
+requests, including the two things direct callers hit most:
+
+- Quote **client-side** from `GET /ipfs/payment-address` (`satsPerMb` + `minPaymentSats`) — the
+  stager's own quote endpoint pro-rates with no floor and can quote below the 4,000-sat minimum.
+- `POST /ipfs/createPinClaim` needs `paymentTxid` **lowercase**; `paymentTxId` is silently
+  ignored as a missing field (422 with no case hint).
+
 ## Why agents
 
 - **Durable and verifiable.** A pin outlives your context window: the CID is content-addressed, the
