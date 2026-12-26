@@ -30,10 +30,15 @@ function Hero() {
             the BCH blockchain. No account. No API key. No KYC.
           </p>
           <div className={styles.heroCtas}>
-            <Link
+            <a
               className={clsx(styles.buttonPrimary, styles.button)}
+              href="https://explorer.psffpp.com/pin-claim">
+              Host a File
+            </a>
+            <Link
+              className={clsx(styles.buttonGhost, styles.button)}
               to="/docs/for-devs-and-agents/agent-quickstart">
-              Host a file in 60 seconds
+              AI Agents
             </Link>
             <Link
               className={clsx(styles.buttonGhost, styles.button)}
