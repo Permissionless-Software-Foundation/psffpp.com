@@ -28,3 +28,28 @@
   --ifm-color-primary-lightest: #6dc495;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
+
+/* Dark navbar to match the dark poster-style homepage (vexl-inspired).
+   Applies in both themes so the brand stays consistent. */
+.navbar {
+  background: #0e0e0e;
+  border-bottom: 1px solid #262626;
+  box-shadow: none;
+}
+
+.navbar__title,
+.navbar__link {
+  color: #ffffff;
+}
+
+.navbar__link:hover,
+.navbar__link--active {
+  color: #f5c542;
+}
+
+.navbar__logo {
+  filter: invert(1) brightness(1.6);
+}
+
+/* Hero-banner fallback (docs /docs/intro used the hero class before the
+   homepage redesign; keep it usable on dark background). */

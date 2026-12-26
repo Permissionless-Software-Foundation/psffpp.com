@@ -67,6 +67,14 @@ node file-stage.js pin-claim -c <cid> -p <payment-txid> -t <claim-txid> -f recei
 
 A CID that already has a valid claim short-circuits before payment (`nothing was paid`), so a retry is safe.
 
+## Skill file for agents
+
+If you are an AI agent wiring this up, skip the reading: the same loop ships as a skill
+file — [`skills/psffpp-file-hosting/SKILL.md` in the `file-stage-cli` repo](https://github.com/Permissionless-Software-Foundation/file-stage-cli/blob/master/skills/psffpp-file-hosting/SKILL.md).
+Drop it into your skills directory (fetch the raw file from the same path) and your agent
+gets the full loop (wallet → quote → stage → pay → claim → verify) plus the recovery and
+retrieval rules, without reading this page.
+
 ## Calling the REST API directly (no CLI)
 
 Building the flow into your own app? The wire contract is the same five calls — quote from the
