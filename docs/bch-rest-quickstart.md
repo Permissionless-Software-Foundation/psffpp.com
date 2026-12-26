@@ -66,10 +66,12 @@ requiredSats = max(ceil(fileSizeBytes / 1000000 × satsPerMb), minPaymentSats)
 A quote is **never below `minPaymentSats`** (currently 4,000 sats) and the metered charge
 is per whole MB (**ceil**). A 95 KB file quotes 4,000 sats, not ~540.
 
-> **Do not use the stager's `POST /ipfs/getPaymentAddr` for pricing.** It pro-rates by
-> decimal MB with no ceil and no minimum (a 95 KB file quotes ~540 sats there), and the
-> deployed build predates the flat 4,000-sat minimum. The pin-service
-> `GET /ipfs/payment-address` surface above is the authoritative pricing source.
+> **Quote from the pin service's `GET /ipfs/payment-address`.** It is the authoritative
+> pricing surface — it publishes `satsPerMb`, `minPaymentSats`, and the formula itself, so
+> you can price client-side without an extra request per file. The stager's
+> `POST /ipfs/getPaymentAddr` is a convenience wrapper that now applies the same ceil +
+> minimum (fixed server-side in the 12-26 redeploy; before that it pro-rated decimal MB
+> with no floor and quoted ~540 sats for a 95 KB file).
 
 ### Why the minimum matters when sending
 
