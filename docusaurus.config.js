@@ -79,7 +79,7 @@ const config = {
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
       // Replace with your project's social card
-      image: 'img/psffpp-social-card.jpg',
+      image: 'img/psffpp-social-card-2026.jpg',
       colorMode: {
         defaultMode: 'light',
         respectPrefersColorScheme: true,
