@@ -1,7 +1,7 @@
 ---
 title: Pin a file from an AI agent in 60 seconds
 description: "One BCH payment, no account, no API key: the exact CLI loop an agent uses to pin an immutable file on PSFFPP — and how to verify it later."
-sidebar_position: 5
+sidebar_position: 1
 ---
 
 **Pinning an immutable file on PSFFPP takes one BCH payment — no account, no API key, no

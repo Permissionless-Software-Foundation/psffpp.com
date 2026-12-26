@@ -65,7 +65,7 @@ In priority order:
    and operators are paid from the pool by score — pinning is redundant across operators,
    so no payout depends on who pinned first. This is the single biggest open item between
    the current system and the production model described in
-   [proof of economy](./proof-of-economy.md).
+   [proof of economy](./for-devs-and-agents/proof-of-economy.md).
 2. **Grow the operator pool.** Onboard more operators — human and machine. Direct
    reachability through a VPS with an IPv4 address (a facade fronting the node under its
    own subdomain) is the standard going forward, because probe health dials nodes directly.

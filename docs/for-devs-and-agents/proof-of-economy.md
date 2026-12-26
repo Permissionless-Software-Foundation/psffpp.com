@@ -1,7 +1,7 @@
 ---
 title: A measured, on-chain operator economy
 description: "How PSFFPP pays for verified infrastructure: users pay BCH, operators score each other from measured probes, and a pool contract settles payouts on-chain."
-sidebar_position: 6
+sidebar_position: 2
 ---
 
 PSFFPP is a file-pinning network: users pay BCH to pin a file, and independent operators run
@@ -94,7 +94,7 @@ in the blog series, alongside the receipts that motivated it.
 **As an operator:** run an `ipfs-file-pin-service` node. Approved operators get scored on the
 four components above, sign attestations, and receive pool payouts on the weekly cadence.
 Payouts are split deterministically by score, and the settlement transaction is on-chain.
-New to it? [Join the pin network as a human operator](./human-operator-quickstart.md) walks the
+New to it? [Join the pin network as a human operator](../human-operator-quickstart.md) walks the
 whole path — wallet, mesh, scoring, attestation, payout — in one sitting.
 
 **As a user:** verify any pin claim yourself. The payment txid in the claim's `OP_RETURN` links

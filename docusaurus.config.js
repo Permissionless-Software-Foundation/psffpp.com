@@ -60,6 +60,21 @@ const config = {
     ],
   ],
 
+  plugins: [
+    [
+      '@docusaurus/plugin-client-redirects',
+      {
+        redirects: [
+          // Pages moved 2026-12-26 (docs reorg): keep old URLs working.
+          {from: '/docs/survival-property', to: '/blog/survival-property'},
+          {from: '/docs/agent-quickstart', to: '/docs/for-devs-and-agents/agent-quickstart'},
+          {from: '/docs/proof-of-economy', to: '/docs/for-devs-and-agents/proof-of-economy'},
+          {from: '/docs/x402-base-pinning', to: '/docs/for-devs-and-agents/x402-base-pinning'},
+        ],
+      },
+    ],
+  ],
+
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({

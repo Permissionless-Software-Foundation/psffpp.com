@@ -1,7 +1,7 @@
 ---
 title: Pin a file with x402 (USDC on Base)
 description: "No BCH wallet needed: pay per pin in USDC on Base via the x402 protocol. Council-set pricing, dynamic per-request quotes, on-chain receipts."
-sidebar_position: 6
+sidebar_position: 3
 ---
 
 **Pay per pin in USDC on Base.** The x402 protocol lets an agent or app pay for a PSFFPP pin with

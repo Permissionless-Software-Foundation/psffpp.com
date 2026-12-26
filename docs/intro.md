@@ -9,7 +9,7 @@ The [Permissonless Software Foundation](https://psfoundation.info) File Pinning 
 ## How to Use
 You can upload files to the PSFFPP network at [explorer.psffpp.com](https://explorer.psffpp.com). You'll need some Bitcoin Cash (BCH): pinning is paid in satoshis, at the rate published by the pin service you use.
 
-If you don't want to hold BCH, you can also pay per pin in USDC on Base through the [x402 protocol](x402-base-pinning.md) — a single HTTP call, no account and no API key required.
+If you don't want to hold BCH, you can also pay per pin in USDC on Base through the [x402 protocol](for-devs-and-agents/x402-base-pinning.md) — a single HTTP call, no account and no API key required.
 
 The PSF-token burn path of the first version of the protocol is retired.
 

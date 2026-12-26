@@ -27,4 +27,4 @@ an agent, that is what proof of payment has to mean.
 - **Manifest:** `GET https://file-hosting.cashstack.nl/.well-known/x402`
 - **Paid endpoint:** `POST https://file-hosting.cashstack.nl/ipfs/generatePinClaim`
 - **Agent instructions:** [skill.md](https://file-hosting.cashstack.nl/skill.md)
-- **Quickstart:** [Pin a file with x402 (USDC on Base)](/docs/x402-base-pinning)
+- **Quickstart:** [Pin a file with x402 (USDC on Base)](/docs/for-devs-and-agents/x402-base-pinning)
