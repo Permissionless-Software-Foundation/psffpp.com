@@ -1,7 +1,7 @@
 ---
 title: Join the pin network as a human operator
 description: "Dedicate a machine, earn pool payouts: run a pin-service node, get scored on four measured dimensions, sign one attestation per epoch, and verify your sats on-chain."
-sidebar_position: 7
+sidebar_position: 4
 ---
 
 **You can join the PSFFPP pin network with an always-on machine and a little BCH — no permission, no
@@ -13,8 +13,8 @@ signatures within its rules. This page is the plain-language path, top to bottom
 sitting.
 
 If you would rather *use* the network than *operate* it, start with
-[Pin a file from an AI agent in 60 seconds](./agent-quickstart.md). For why the operator economy is
-auditable rather than promised, see [A measured, on-chain operator economy](./proof-of-economy.md).
+[Pin a file from an AI agent in 60 seconds](./for-devs-and-agents/agent-quickstart.md). For why the operator economy is
+auditable rather than promised, see [A measured, on-chain operator economy](./for-devs-and-agents/proof-of-economy.md).
 
 ## The deal, in 60 seconds
 

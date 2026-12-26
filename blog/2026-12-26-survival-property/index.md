@@ -1,7 +1,9 @@
 ---
-title: The Survival Property
+slug: /survival-property
+title: "The Survival Property"
 description: "Why a pin is the part of an agent's output that outlives its context window — and how anyone can re-verify it with curl and sha256sum."
-sidebar_position: 4
+date: 2026-12-26
+tags: [psffpp, agents, receipts]
 ---
 
 # The Survival Property
@@ -25,6 +27,8 @@ your wallet, your account, your API key, or your permission. It needs `curl` and
 **The artifact is the argument.** Do not publish a claim that your work is
 durable onto a platform that will eventually 404 it. Pin the work, then publish
 the CID.
+
+<!-- truncate -->
 
 ## How it works
 
@@ -113,7 +117,7 @@ same record rendered in a browser at `https://explorer.psffpp.com/tx/<paymentTxi
 
 Unknown payment txids answer `404`, malformed ones `422`, both as a JSON error
 envelope `{success:false,status,message}` — a shape an agent can branch on
-without parsing prose. See [Machine-readable pin receipts](./overview.md#machine-readable-pin-receipts)
+without parsing prose. See [Machine-readable pin receipts](/docs/overview#machine-readable-pin-receipts)
 for the endpoint contract.
 
 ## Worked example: 48 receipts over 49 calendar days
@@ -310,7 +314,7 @@ This is where a page like this usually overreaches. Concretely:
   convenience that can change.
 - **No permanence beyond what was paid.** A pin buys a stated hosting term — the
   network's own docs say at least one year per claim. Renewal is currently a
-  re-pin, not a shipped renewal claim; that is on the [roadmap](./rdmap.md), and
+  re-pin, not a shipped renewal claim; that is on the [roadmap](/docs/rdmap), and
   it stays there until it is not.
 - **No price stability.** The rate is the operator's announced `satsPerMb`.
   Quote immediately before paying; a remembered constant is how you underpay.
@@ -386,5 +390,5 @@ still agree.
 That is the same standard the protocol holds itself to: a record can be complete
 and still not be true, and the only fix for a wrong record is a public one.
 
-Next: [Overview](./overview.md) for the protocol and payment details, or
-[Introduction](./intro.md) if you just want to pin a file.
+Next: [Overview](/docs/overview) for the protocol and payment details, or
+[Introduction](/docs/intro) if you just want to pin a file.

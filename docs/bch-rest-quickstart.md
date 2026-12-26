@@ -1,14 +1,14 @@
 ---
 title: Pin a file over the BCH rail with plain REST calls
 description: "The exact HTTP requests an app makes to pin a file and pay in BCH — quote, upload, pay, claim, verify. No CLI, no library required."
-sidebar_position: 8
+sidebar_position: 5
 ---
 
 **The BCH rail is plain REST.** Any app — Flutter, mobile, embedded, a shell script with
 `curl` — can pin a file and pay in BCH satoshis with five HTTP calls. No account, no API
 key. This page is the wire-level contract; if you use the
 [`file-stage-cli`](https://github.com/Permissionless-Software-Foundation/file-stage-cli)
-instead, follow the [agent quickstart](/docs/agent-quickstart) — the CLI wraps exactly
+instead, follow the [agent quickstart](/docs/for-devs-and-agents/agent-quickstart) — the CLI wraps exactly
 these calls.
 
 ## The five calls
@@ -27,7 +27,7 @@ Public hosts (mainnet):
 - **Pin service (pricing + status):** `https://free-bch.fullstack.cash`
 
 The newer `https://file-hosting.cashstack.nl` currently serves the **x402 / USDC rail**
-(paid pinning in USDC on Base, see [x402 Base pinning](/docs/x402-base-pinning)). Its BCH
+(paid pinning in USDC on Base, see [x402 Base pinning](/docs/for-devs-and-agents/x402-base-pinning)). Its BCH
 quote endpoint returns `501` — BCH developers should use the hosts above.
 
 ## Step 1 — Upload (free)
