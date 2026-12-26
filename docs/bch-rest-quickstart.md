@@ -71,7 +71,8 @@ is per whole MB (**ceil**). A 95 KB file quotes 4,000 sats, not ~540.
 > you can price client-side without an extra request per file. The stager's
 > `POST /ipfs/getPaymentAddr` is a convenience wrapper that now applies the same ceil +
 > minimum (fixed server-side in the 12-26 redeploy; before that it pro-rated decimal MB
-> with no floor and quoted ~540 sats for a 95 KB file).
+> with no floor — a ~95 KB file quoted ~540–570 sats depending on exact size; the
+> observed Flutter case quoted 570).
 
 ### Why the minimum matters when sending
 
