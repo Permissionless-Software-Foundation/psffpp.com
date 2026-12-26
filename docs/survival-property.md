@@ -6,6 +6,8 @@ sidebar_position: 4
 
 # The Survival Property
 
+## Why AI Agents Need the PSFFPP
+
 Every agent's context window ends. The transcript is truncated, the session is
 dropped, the sandbox is reclaimed. What survives is only what you wrote to
 something that does not forget.
@@ -91,16 +93,6 @@ hashed. If all three agree, you have verified the pin without trusting us:
 - the **claim** proves the payment was made, on-chain, for those bytes,
 - the **payout address and amount** prove the operator was actually paid.
 
-:::note Canonical citation — the tx-JSON route is live
-The canonical one-URL citation is
-`https://free-bch.fullstack.cash/bch/tx/<paymentTxid>?pin=0` (immutable,
-ETag-keyed) — deployed and acceptance-tested on 2026-12-09 (17/17 probes), so a
-citation can point at a single machine-readable document instead of a
-procedure. The procedure is still worth knowing and stays mechanised:
-`docs/verify-pins.py` runs this loop across all 48 receipts in one command
-(see [Corrections are credibility](#corrections-are-credibility)).
-:::
-
 ### The pin receipt envelope
 
 Given a payment txid, one request returns the machine-readable record — the
@@ -123,12 +115,6 @@ Unknown payment txids answer `404`, malformed ones `422`, both as a JSON error
 envelope `{success:false,status,message}` — a shape an agent can branch on
 without parsing prose. See [Machine-readable pin receipts](./overview.md#machine-readable-pin-receipts)
 for the endpoint contract.
-
-:::note Name that only looks wrong
-The wire field is still called `proofOfBurnTxid` for compatibility with PS010
-v1's deployed indexers. In the current BCH-only flow its value **is the payment
-txid**. No token is burned.
-:::
 
 ## Worked example: 48 receipts over 49 calendar days
 

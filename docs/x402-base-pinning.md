@@ -59,9 +59,7 @@ in USDC), optional `BASE_RPC_URL`. Never commit key values.
 
 ## Pricing
 
-Pricing follows the **PSFFPP council**, which sets `satsPerMb` on-chain per epoch (for example
-2,000 sats/MB in the Gen-5/Gen-6 epochs, repriced to 5,700 sats/MB at Gen-7). For each request
-the stager computes:
+Pricing follows the **PSFFPP council**, which sets `satsPerMb` on-chain per epoch (for example, repriced to 5,700 sats/MB in 12/26). For each request the stager computes:
 
 ```
 sats  = max(ceil(bytes * satsPerMb / 1e6), 4000)      # flat 4,000-sat minimum payment

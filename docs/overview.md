@@ -8,7 +8,7 @@ This PSFFPP system is built on top of the [Cash Stack](https://cashstack.info). 
 
 - The **User Interface** is on the left side of the diagram below. It's takes files from the user, makes the file available to the IPFS network for pinning, and generates a [Pin Claim](https://github.com/Permissionless-Software-Foundation/specifications/blob/master/ps008-claims.md) on the blockchain or each file.
 
-- The **File Pinning Service** is on the right side of the diagram below. There are many instances (nodes) of the service on the internet, and they all work together to redundantly store the file and make it available for download. Each node detects new [Pin Claims](https://github.com/Permissionless-Software-Foundation/specifications/blob/master/ps010-file-pinning-protocol.md#pin-claim) added to the blockchain, downloads the file over IPFS, and pins the file to their local node.
+- The **File Pinning Service** is on the right side of the diagram below. There are many instances (nodes) of the service on the internet, and they all work together to redundantly store the file and make it available for download. Each node detects new [Pin Claims](https://github.com/Permissionless-Software-Foundation/specifications/blob/master/ps010-file-pinning-protocol.md#pin-claim) added to the blockchain, downloads the file over IPFS, validates payment, and pins the file to their local node.
 
 ![PSFFPP blockchain interface](/img/blockchain-interface.png)
 
@@ -21,13 +21,13 @@ In order to use the User Interface at [explorer.psffpp.com](https://explorer.psf
 Each pin service publishes its price at `GET /ipfs/payment-address`, which returns the BCH payout address and the rate in satoshis per megabyte (`satsPerMb`). To pin a file, the client:
 
 1. Reads `{ address, satsPerMb }` from the pin service.
-2. Quotes the cost: `max(ceil(fileSizeBytes / 1e6 * satsPerMb), 4000)`. The second term is the flat 4,000-sat minimum payment, so a quote is never below 4,000 satoshis. It replaced the old 100 KB minimum charge and the BCH dust bound (4,000 > 546).
+2. Quotes the cost.
 3. Sends that many satoshis to `address` in an ordinary BCH transaction.
 4. Publishes a Pin Claim whose second field is the payment transaction id (`paymentTxid`).
 
-The Pin Claim format is unchanged from PS010; only the payment it points at has changed. The pin service validates that the payment paid the current payout address and at least the quoted amount.
+The Pin Claim format is specified in [PS010](https://github.com/Permissionless-Software-Foundation/specifications/blob/master/ps010-file-pinning-protocol.md). The pin service validates that the payment paid the current payout address and at least the quoted amount.
 
-Files over 100MB in size will be rejected by the network. Files of any size less than 100MB can be uploaded, and every pin carries a flat 4,000-sat minimum payment. For example, if a file of 20KB is uploaded, the payment required is 4,000 sats. At the Gen-7 rate of 5,700 sats/MB the metered charge only exceeds that minimum above 701,754 bytes (and above 786,782 bytes at 5,084 sats/MB).
+Files over 100MB in size will be rejected by the network. Files of any size less than 100MB can be uploaded, and every pin carries a flat 4,000-sat minimum payment. For example, if a file of 20KB is uploaded, the payment required is 4,000 sats. Above that minimum, the price is sats is adjusted every quarter to target $0.01 USD per megabyte.
 
 ## User Interface
 
@@ -37,16 +37,16 @@ There is a growing list of user interfaces:
 
 - [TokenTiger.com](https://tokentiger.com) is an easy to use app for tokenizing data. With a few clicks you can upload an image, PDF, or zip file and generate a token to link the file to the blockchain. The files are hosted on the PSFFPP network.
 
-- [psf-msg-wallet](https://github.com/Permissionless-Software-Foundation/psf-msg-wallet) is a command line interface (**CLI**) for JavaScript developers. It can stage files on the IPFS network and generate Pin Claims, and the source code provides a good example for integrating the PSF File Pinning Protocol into your own applications.
+- [psf-msg-wallet](https://github.com/Permissionless-Software-Foundation/psf-msg-wallet) is a command line interface (**CLI**) for JavaScript developers and AI agents. It can stage files on the IPFS network and generate Pin Claims, and the source code provides a good example for integrating the PSF File Pinning Protocol into your own applications.
 
 
 ## File Pinning Service
 
 The software that does the file pinning is composed of two pieces of software. This software is run on many redundant servers distributed around the world. They form a mesh network, modeled after the Bitcoin network. Every node on the network independently verifies the BCH payment referenced by a Pin Claim, and pins a copy of the file if the payment is valid.
 
-- [psf-slp-indexer (pin-ipfs branch)](https://github.com/Permissionless-Software-Foundation/psf-slp-indexer/tree/pin-ipfs) is a blockchain indexer that tracks [SLP tokens](https://github.com/simpleledger/slp-specifications/blob/master/slp-token-type-1.md). The [pin-ipfs branch](https://github.com/Permissionless-Software-Foundation/psf-slp-indexer/tree/pin-ipfs) includes additional logic for tracking [Pin Claims](https://github.com/Permissionless-Software-Foundation/specifications/blob/master/ps008-claims.md) used to pin files with the PSFFPP. This indexer requires a direct connection to a full node. When a new Pin Claim is detected, it sends the information to the ipfs-file-pin-service via a web hook.
+- [psf-slp-indexer-g2](https://github.com/Permissionless-Software-Foundation/psf-slp-indexer-g2) is a blockchain indexer that tracks [SLP tokens](https://slp-tokens.com). It includes additional logic for tracking [Pin Claims](https://github.com/Permissionless-Software-Foundation/specifications/blob/master/ps008-claims.md) used to pin files across the PSFFPP network. This indexer requires a direct connection to a full node. When a new Pin Claim is detected, the indexer sends the information to the instance of [ipfs-file-pin-service](https://github.com/Permissionless-Software-Foundation/ipfs-file-pin-service) via a web hook.
 
-- [ipfs-file-pin-service](https://github.com/Permissionless-Software-Foundation/ipfs-file-pin-service) is activated by the psf-slp-indexer via webhook, when a new Pin Claim is detected. The software completes these steps for each Pin Claim:
+- [ipfs-file-pin-service](https://github.com/Permissionless-Software-Foundation/ipfs-file-pin-service) is activated by the SLP Indexer via webhook, when a new Pin Claim is detected. The software completes these steps for each Pin Claim:
   - It validates the Pin Claim.
   - It downloads the file over IPFS.
   - It validates that the referenced payment paid at least the required satoshis to the service's payout address, proportional to the size of the file.
