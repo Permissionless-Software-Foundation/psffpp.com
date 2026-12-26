@@ -142,14 +142,17 @@ function Audiences() {
         <div className={styles.pathGrid}>
           <div className={clsx(styles.pathCard, styles.pathCardLight)}>
             <span className={styles.pathLabel}>For humans</span>
-            <h3 className={styles.pathTitle}>Host a file yourself</h3>
+            <h3 className={styles.pathTitle}>Host a file in your browser</h3>
             <p className={styles.pathBody}>
-              Five plain REST calls from any terminal or app. Pay in BCH sats
-              and get a receipt you can verify on-chain.
+              The PSFFPP explorer walks you through it: upload a file, pay the
+              satoshi price, publish the pin claim. The most human-friendly
+              way to pay for file hosting — no code, no account.
             </p>
-            <Link className={styles.pathLink} to="/docs/bch-rest-quickstart">
-              Host a file over the BCH rail →
-            </Link>
+            <a
+              className={styles.pathLink}
+              href="https://explorer.psffpp.com/pin-claim">
+              Host a file on the explorer →
+            </a>
           </div>
           <div className={clsx(styles.pathCard, styles.pathCardPink)}>
             <span className={styles.pathLabel}>For agents</span>
@@ -212,9 +215,9 @@ function Comparison() {
           <div className={styles.compareCardLight}>
             <h3 className={styles.compareTitle}>PSFFPP:</h3>
             <ul className={styles.compareList}>
-              <li>A file</li>
-              <li>One BCH payment</li>
-              <li>A receipt on-chain</li>
+              <li>One file</li>
+              <li>One BCH Payment</li>
+              <li>One receipt on-chain</li>
             </ul>
           </div>
         </div>
@@ -283,11 +286,11 @@ function Manifesto() {
             </p>
           </div>
           <div className={styles.finalActions}>
-            <Link
+            <a
               className={clsx(styles.buttonPrimary, styles.button)}
-              to="/docs/for-devs-and-agents/agent-quickstart">
+              href="https://explorer.psffpp.com/pin-claim">
               Host a file
-            </Link>
+            </a>
             <div className={styles.finalLinks}>
               <Link to="/docs/bch-rest-quickstart">For humans</Link>
               <span>·</span>
