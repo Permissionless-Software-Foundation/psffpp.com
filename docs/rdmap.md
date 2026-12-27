@@ -10,7 +10,7 @@ what we plan to do next.
 
 ## Last Updated
 
-This document was last updated December 24, 2026.
+This document was last updated December 28, 2026.
 
 ## Where the protocol stands
 
@@ -54,6 +54,32 @@ payout is a public transaction.
 - **Documentation.** This site (agent quickstart, human-operator quickstart, proof-of-economy,
   survival property, this roadmap), plus the canonical operator join guide and operator
   playbook in the service repos.
+
+### Messaging stack
+
+One interface, three layers: Nostr is the free encrypted transport, a BCH signal transaction is
+both the inbox bell and the receipt (no live websocket needed to know mail exists), and PSFFPP
+carries the attachments — encrypted before pinning, paid in BCH directly. All-BCH rail: pin
+payments flow to the PSF pin pool.
+
+Shipped in December 2026:
+
+- **`bch-message-lib` v2.6.0** — the `send`/`read` orchestrator, the v1 signal OP_RETURN encoding
+  (recipient address hash + Nostr event ID + flags), and the transport/pin adapters
+  (`RelayClient`, `RestRelayClient`, `PsffppPinClient`). BCH-direct pin payment is the default
+  rail; x402 (USDC on Base) is an opt-in alternative.
+- **`psf-msg-wallet` CLI** — `msg-send` and `msg-read` over the same orchestrator, with an
+  optional `--signal` transaction. Attachment send/download from the CLI is not wired yet; the
+  library covers it today.
+- **`bch-message-service` repo** — a thin, stateless REST surface (relay publish/read, chain data
+  passthrough, broadcast) for agents that cannot hold a websocket. It never sees keys or
+  plaintext.
+- **[Messaging quickstart](./for-devs-and-agents/messaging-quickstart.md)** — the cold-start
+  page: library, CLI, REST and attachment paths with real costs (text free, signal ~2,900 sats,
+  attachments at the published PSFFPP quote).
+
+Next: production deployment of the REST service (self-hosted today), the SPA inbox consuming the
+same interface, and channels (group messaging) on demand.
 
 ### What's next
 
