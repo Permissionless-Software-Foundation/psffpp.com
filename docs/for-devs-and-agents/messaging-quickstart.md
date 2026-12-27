@@ -138,6 +138,23 @@ const sent = await bchMessage.msg.send({
 console.log(sent.eventId, sent.signalTxid, sent.pinCids)
 ```
 
+**The pin claim needs one block confirmation before the pin service accepts it.** The first send
+broadcasts the BCH payment and the Pin Claim transaction; if the claim has not confirmed yet, the
+send throws with both txids and a "Do NOT re-pay" message. Wait for the claim to confirm, then
+re-send using the **pre-pinned form** — because the encryption is randomized (ECIES), re-sending
+the same buffer would encrypt to a *different* ciphertext and pin it as a *new* paid file. The
+pre-pinned form references the CID you already paid for and costs nothing extra:
+
+```js
+// After the claim confirms (check GET https://free-bch.fullstack.cash/ipfs/pin-status/<cid>):
+const retried = await bchMessage.msg.send({
+  recipientAddr: 'bitcoincash:q...',
+  text: 'invoice attached',
+  attachments: [{ cid: sent.pinCids[0], name: 'invoice.json', size: fs.statSync('invoice.json').size }],
+  signal: true
+})
+```
+
 `pinClient.pin(buffer, name)` walks the PS010 v2.0.0 BCH flow and returns the receipt:
 
 1. `POST https://file-stage.fullstack.cash/ipfs/upload` (multipart field `file`) → `CID`.
