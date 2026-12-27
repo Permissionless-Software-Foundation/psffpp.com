@@ -20,8 +20,11 @@ This page is the cold-start quickstart. Code follows `bch-message-lib` **v2.6.0*
 Library:
 
 ```bash
-npm i bch-message-lib@^2.6.0
+npm i bch-message-lib@^2.6.0 bch-nostr
 ```
+
+`bch-nostr` signs the Nostr event locally (the library lazy-loads it — the rest-relay path needs
+it installed in the host app).
 
 The CLI is [`psf-msg-wallet`](https://github.com/Permissionless-Software-Foundation/psf-msg-wallet),
 run from a git checkout (it is not published to npm). It needs Node 20+:
@@ -40,11 +43,11 @@ recipient's on-chain public key, publishes the ciphertext to the Nostr relay, an
 `signal: true` — broadcasts the signal transaction afterwards.
 
 ```js
-const BchWallet = require('minimal-slp-wallet')
+const { default: BchWallet } = require('minimal-slp-wallet')
 const BchMessage = require('bch-message-lib')
 
 // Your keys stay here. The library never holds them.
-const wallet = new BchWallet(process.env.BCH_WIF, { interface: 'rest-api' })
+const wallet = new BchWallet(process.env.BCH_WIF, { interface: 'full-stack-api' })
 await wallet.walletInfoPromise
 
 const bchMessage = new BchMessage({ wallet })
