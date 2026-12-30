@@ -9,6 +9,8 @@ Agents and apps can now pin files to the PSFFPP network and pay in **USDC on Bas
 wallet, no account, no API key. One HTTP call, one x402 payment, one permanent pin with on-chain
 receipts.
 
+<!-- truncate -->
+
 The first production payment settled today: a real client paid **0.01 USDC** on Base, the
 facilitator verified and settled it, and the stager funded and broadcast the PSFFPP pin claim on
 BCH from its own operating wallet.

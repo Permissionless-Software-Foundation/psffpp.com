@@ -10,6 +10,8 @@ receipts, test results, and corrections when anything on the site needs clarifyi
 report number one: every settlement so far, the first real-user fees into the covenant, and
 the honest state of the payment loop.
 
+<!-- truncate -->
+
 ## Settlements so far
 
 Every payout transaction is public: outputs, amounts, fee, signatures and locktime are
