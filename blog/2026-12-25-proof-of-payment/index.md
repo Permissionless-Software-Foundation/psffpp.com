@@ -15,6 +15,8 @@ away with a receipt that is a transaction instead of a row in someone's database
 
 The eighteen-minute run had one failed fetch and a backoff; the four-minute run had none.
 
+<!-- truncate -->
+
 Pricing: one cent minimum, two cents per megabyte above half a megabyte, set per epoch by a
 2-of-3 council, so there is no rate card to quietly edit. The BCH-direct path is separate:
 5,700 sats per MB against a 4,000-sat floor.
