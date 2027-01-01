@@ -31,9 +31,13 @@ be checked on-chain. The protocol and community are described at
 2. The client signs a **USDC EIP-3009 transfer** (the x402 payment) and retries the request with
    the signature.
 3. The stager writes the **pin claim** to BCH and mirrors the file to independent pin-service
-   nodes.
+   nodes. That claim's `OP_RETURN` carries the payment txid, the CID and the **filename**, so
+   the filename is public on-chain — choose it accordingly.
 4. The **receipt is anchored on-chain** — the BCH claim transaction and the x402 settlement
-   reference are both verifiable.
+   reference are both verifiable. A receipt proves payment and a published pin claim; it is
+   **not** proof the bytes are retrievable — confirm availability by fetching them (any IPFS
+   gateway, or `GET https://free-bch.fullstack.cash/ipfs/download/<cid>`) and checking
+   `GET https://free-bch.fullstack.cash/ipfs/pin-status/<cid>`.
 
 ## Why it matters
 

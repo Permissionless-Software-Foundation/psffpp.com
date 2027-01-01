@@ -53,7 +53,9 @@ What `pin-claim-file` does on the wire (PS010 v2.0.0, BCH-only):
    4,000-sat minimum payment; a zero rate charges nothing.
 3. Send that many sats to the payout address → **payment txid**.
 4. Broadcast the Pin Claim TX: its single `OP_RETURN` is
-   `6a04 00510000 <32-byte payment txid> <cid> <filename>`.
+   `6a04 00510000 <32-byte payment txid> <cid> <filename>`. That `OP_RETURN` is public
+   chain data, so **the filename is visible to anyone reading BCH** — choose filenames
+   accordingly; payment buys pinning and replication, not filename confidentiality.
 5. `POST /ipfs/pin-claim` with payment txid, claim txid, CID, filename (the wire field is still
    named `proofOfBurnTxid`; the value is a BCH payment txid, not a token burn).
 6. `GET /ipfs/pin-status/<cid>` → `dataPinned: true`.
@@ -105,6 +107,11 @@ requests, including the two things direct callers hit most:
 Pinned content is served by the public pin-service gateway — status
 `https://free-bch.fullstack.cash/ipfs/pin-status/<cid>`, view `/ipfs/view/<cid>`, download
 `/ipfs/download/<cid>`, or from the CLI: `node file-stage.js download-file -c <cid>`.
+
+**A receipt is not proof of availability.** A `claimTxid` or payment receipt proves the
+payment happened and a pin claim was published on-chain — not that the bytes are
+retrievable. Availability is checked by fetching the bytes from the download route or a
+gateway, and by reading `https://free-bch.fullstack.cash/ipfs/pin-status/<cid>`.
 
 Pins are also **best-effort** mirrored to Lighthouse at pin time — `HTTP 200` when the mirror
 landed, but a mirror can be absent or 402, so treat it as a bonus, never a promise:
