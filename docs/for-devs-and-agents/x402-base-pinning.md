@@ -39,12 +39,24 @@ The base URL for the public stager is **`https://file-hosting.cashstack.nl`**.
        "settlement": { "success": true, "transaction": "0x…" }
      }
      ```
+
+   > **The filename is public.** The pin claim's on-chain `OP_RETURN` is
+   > `6a04 00510000 <32-byte payment txid> <cid> <filename>`, so the `filename` you
+   > pass here is visible to anyone reading the BCH blockchain. Choose filenames
+   > accordingly — payment buys pinning and replication, not confidentiality of
+   > filenames.
 4. **Verify later** — look up `claimTxid` on any BCH explorer, or verify the pin from the
    `cid` via the [Pin verification](https://github.com/Permissionless-Software-Foundation/psffpp.com/blob/main/docs/verify-pins.py)
    tools. `GET https://free-bch.fullstack.cash/ipfs/pin-status/<cid>` returns the pin record
    (`claimTxid`, `proofOfBurnTxid`, `dataPinned`, `lighthouseStatus`). **A 404 there means the
    CID has not been claimed yet** — a staged file with no pin is not an error; do not read a 404
    as an upload failure.
+
+   **A receipt is not proof of availability.** `claimTxid` and the x402 settlement
+   prove the payment happened and a pin claim was published on-chain — not that the
+   bytes are retrievable. Verify availability by fetching the bytes (any IPFS
+   gateway, or `GET https://free-bch.fullstack.cash/ipfs/download/<cid>`) and by
+   checking `GET https://free-bch.fullstack.cash/ipfs/pin-status/<cid>`.
 
 ## Reference client
 
